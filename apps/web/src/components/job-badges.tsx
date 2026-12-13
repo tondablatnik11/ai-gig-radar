@@ -1,48 +1,31 @@
-import {
-  ANALYSIS_STATUS_LABELS,
-  JOB_STATUS_LABELS,
-  type AnalysisStatus,
-  type JobStatus,
-} from "@gig-radar/core/schemas";
-import { Badge } from "@/components/ui/badge";
+import { JOB_STATUS_LABELS, type JobStatus } from "@gig-radar/core/schemas";
+import { cn } from "cn";
 
-const STATUS_VARIANT: Record<JobStatus, "default" | "secondary" | "outline" | "destructive"> = {
-  new: "default",
-  contacted: "secondary",
-  negotiating: "secondary",
-  won: "default",
-  lost: "destructive",
-  archived: "outline",
+// Stav obchodního případu jako tichý štítek s barevnou tečkou – barvou nesoupeří se skóre.
+
+const STATUS_DOT: Record<JobStatus, string> = {
+  new: "bg-signal",
+  contacted: "bg-score-mid",
+  negotiating: "bg-score-mid",
+  won: "bg-score-strong",
+  lost: "bg-score-bad",
+  archived: "bg-score-low",
 };
 
-export function JobStatusBadge({ status }: { status: string }) {
+export function JobStatusBadge({ status, className }: { status: string; className?: string }) {
   const known = status in JOB_STATUS_LABELS ? (status as JobStatus) : null;
   return (
-    <Badge variant={known ? STATUS_VARIANT[known] : "outline"}>
+    <span
+      className={cn(
+        "border-border bg-card text-foreground/80 inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs whitespace-nowrap",
+        className,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn("size-1.5 rounded-full", known ? STATUS_DOT[known] : "bg-score-low")}
+      />
       {known ? JOB_STATUS_LABELS[known] : status}
-    </Badge>
+    </span>
   );
-}
-
-export function AnalysisBadge({
-  status,
-  score,
-  triageScore = null,
-}: {
-  status: string;
-  score: number | null;
-  triageScore?: number | null;
-}) {
-  if (score !== null) return <Badge variant="secondary">{score} / 100</Badge>;
-  // Před plnou analýzou (fáze 2b) ukazujeme skóre rychlé triáže
-  if (triageScore !== null) {
-    return (
-      <Badge variant={triageScore >= 75 ? "secondary" : "outline"} title="Skóre rychlé triáže">
-        Triáž {triageScore}
-      </Badge>
-    );
-  }
-  const label =
-    status in ANALYSIS_STATUS_LABELS ? ANALYSIS_STATUS_LABELS[status as AnalysisStatus] : status;
-  return <Badge variant="outline">{label}</Badge>;
 }

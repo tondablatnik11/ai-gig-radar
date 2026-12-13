@@ -82,3 +82,46 @@ export async function listRecentRuns(db: DbClient, limit = 20) {
   assertNoError(error, "Načtení běhů");
   return data ?? [];
 }
+
+export interface RunSummary {
+  /** Počet běhů sběru (jeden na zdroj). */
+  fetchRuns: number;
+  found: number;
+  inserted: number;
+  analyzed: number;
+  /** Zdroje, jejichž sběr skončil chybou. */
+  failedSources: string[];
+}
+
+/** Souhrn běhů zapsaných v daném okně – výsledek jednoho běhu radar.yml. */
+export async function summarizeRunsBetween(
+  db: DbClient,
+  fromIso: string,
+  toIso: string,
+): Promise<RunSummary> {
+  const { data, error } = await db
+    .from("runs")
+    .select("type, status, items_found, items_new, items_analyzed, source:sources(name)")
+    .gte("started_at", fromIso)
+    .lte("started_at", toIso)
+    .in("type", ["fetch", "analyze"]);
+  assertNoError(error, "Souhrn běhů");
+  const summary: RunSummary = {
+    fetchRuns: 0,
+    found: 0,
+    inserted: 0,
+    analyzed: 0,
+    failedSources: [],
+  };
+  for (const run of data ?? []) {
+    if (run.type === "fetch") {
+      summary.fetchRuns += 1;
+      summary.found += run.items_found;
+      summary.inserted += run.items_new;
+      if (run.status === "failed") summary.failedSources.push(run.source?.name ?? "neznámý zdroj");
+    } else {
+      summary.analyzed += run.items_analyzed;
+    }
+  }
+  return summary;
+}

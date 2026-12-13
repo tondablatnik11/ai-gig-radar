@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dispatchRadarWorkflow } from "./github";
+import { deriveStages, dispatchRadarWorkflow, getLatestRadarRun, nextScheduledRun } from "./github";
 
 describe("dispatchRadarWorkflow", () => {
   it("pošle POST na workflow_dispatch s ref a inputs", async () => {
@@ -50,5 +50,93 @@ describe("dispatchRadarWorkflow", () => {
       status: null,
       reason: "network",
     });
+  });
+});
+
+describe("stav běhu radaru", () => {
+  const step = (name: string, status: string, conclusion: string | null = null) => ({
+    name,
+    status,
+    conclusion,
+  });
+
+  it("fáze podle kroků: příprava hotová, sběr běží", () => {
+    const stages = deriveStages(
+      [
+        step("Set up job", "completed", "success"),
+        step("Kontrola secrets", "completed", "success"),
+        step("Run actions/checkout@abc", "completed", "success"),
+        step("Run pnpm install --frozen-lockfile", "completed", "success"),
+        step("Sběr poptávek", "in_progress"),
+        step("AI triáž", "queued"),
+        step("Telegram upozornění", "queued"),
+      ],
+      "in_progress",
+    );
+    expect(stages).toEqual([
+      { key: "prepare", state: "done" },
+      { key: "fetch", state: "running" },
+      { key: "triage", state: "pending" },
+      { key: "notify", state: "pending" },
+    ]);
+  });
+
+  it("běh ve frontě bez kroků ukáže přípravu jako probíhající; chyba triáže = failed", () => {
+    expect(deriveStages([], "queued")[0]).toEqual({ key: "prepare", state: "running" });
+    const failed = deriveStages(
+      [
+        step("Run pnpm install", "completed", "success"),
+        step("Sběr poptávek", "completed", "success"),
+        step("AI triáž", "completed", "failure"),
+        step("Telegram upozornění", "completed", "success"),
+      ],
+      "completed",
+    );
+    expect(failed.map((s) => s.state)).toEqual(["done", "done", "failed", "done"]);
+  });
+
+  it("načte poslední běh a jeho kroky", async () => {
+    const fetchImpl = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("/workflows/radar.yml/runs")) {
+        return Response.json({
+          workflow_runs: [
+            {
+              id: 9,
+              status: "completed",
+              conclusion: "success",
+              event: "workflow_dispatch",
+              created_at: "2026-12-13T20:19:10Z",
+              updated_at: "2026-12-13T20:19:59Z",
+              html_url: "https://github.com/o/r/actions/runs/9",
+            },
+          ],
+        });
+      }
+      if (url.endsWith("/runs/9/jobs")) {
+        return Response.json({
+          jobs: [{ steps: [step("Sběr poptávek", "completed", "success")] }],
+        });
+      }
+      return new Response(null, { status: 404 });
+    }) as typeof fetch;
+    const result = await getLatestRadarRun({ token: "t".repeat(30), repository: "o/r", fetchImpl });
+    expect(result).toMatchObject({
+      ok: true,
+      run: { id: 9, conclusion: "success", htmlUrl: "https://github.com/o/r/actions/runs/9" },
+    });
+    const denied = (async () => new Response(null, { status: 403 })) as unknown as typeof fetch;
+    expect(
+      await getLatestRadarRun({ token: "t".repeat(30), repository: "o/r", fetchImpl: denied }),
+    ).toEqual({ ok: false, reason: "unauthorized" });
+  });
+
+  it("příští plánovaný běh v minutě 17", () => {
+    expect(nextScheduledRun(new Date("2026-12-13T20:05:00Z")).toISOString()).toBe(
+      "2026-12-13T20:17:00.000Z",
+    );
+    expect(nextScheduledRun(new Date("2026-12-13T20:17:00Z")).toISOString()).toBe(
+      "2026-12-13T21:17:00.000Z",
+    );
   });
 });

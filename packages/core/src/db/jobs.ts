@@ -219,6 +219,8 @@ export interface JobListFilters {
   sourceSlug?: string | undefined;
   /** Zobrazit i cross-post duplicity (výchozí: skryté). */
   includeDuplicates?: boolean | undefined;
+  /** Řazení: nejnovější (výchozí) nebo nejvyšší skóre. */
+  sort?: "recent" | "score" | undefined;
   limit?: number | undefined;
   offset?: number | undefined;
 }
@@ -235,9 +237,17 @@ export async function listJobs(db: DbClient, filters: JobListFilters = {}) {
       "id, title, url, budget_min, budget_max, currency, budget_type, language, posted_at, fetched_at, status, analysis_status, triage_score, final_score, duplicate_of, bids_count, source:sources!inner(slug, name)",
       { count: "exact" },
     )
-    .order("posted_at", { ascending: false, nullsFirst: false })
-    .order("id", { ascending: false })
     .range(offset, offset + limit - 1);
+
+  if (filters.sort === "score") {
+    // Finální skóre má přednost; do fáze 2b ho většina poptávek nemá, proto pak triáž
+    query = query
+      .order("final_score", { ascending: false, nullsFirst: false })
+      .order("triage_score", { ascending: false, nullsFirst: false });
+  }
+  query = query
+    .order("posted_at", { ascending: false, nullsFirst: false })
+    .order("id", { ascending: false });
 
   if (filters.status) query = query.eq("status", filters.status);
   if (filters.sourceSlug) query = query.eq("source.slug", filters.sourceSlug);
@@ -248,6 +258,41 @@ export async function listJobs(db: DbClient, filters: JobListFilters = {}) {
   const { data, error, count } = await query;
   assertNoError(error, "Načtení seznamu poptávek");
   return { jobs: data ?? [], total: count ?? 0, limit, offset };
+}
+
+export interface JobStats {
+  /** Viditelné poptávky (bez duplicit). */
+  total: number;
+  /** Stažené za posledních 24 hodin. */
+  last24h: number;
+  /** Skóre (finální, jinak triáž) alespoň na prahu. */
+  strong: number;
+  /** Čekají na AI triáž. */
+  pending: number;
+}
+
+/** Čísla pro souhrnný pás nad seznamem poptávek (4 dotazy jen na počet). */
+export async function getJobStats(db: DbClient, strongThreshold: number): Promise<JobStats> {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const base = () =>
+    db.from("jobs").select("id", { count: "exact", head: true }).is("duplicate_of", null);
+  const [total, last24h, strong, pending] = await Promise.all([
+    base(),
+    base().gte("fetched_at", since),
+    base().or(
+      `final_score.gte.${strongThreshold},and(final_score.is.null,triage_score.gte.${strongThreshold})`,
+    ),
+    base().eq("analysis_status", "pending"),
+  ]);
+  for (const result of [total, last24h, strong, pending]) {
+    assertNoError(result.error, "Souhrn poptávek");
+  }
+  return {
+    total: total.count ?? 0,
+    last24h: last24h.count ?? 0,
+    strong: strong.count ?? 0,
+    pending: pending.count ?? 0,
+  };
 }
 
 export type JobListItem = Awaited<ReturnType<typeof listJobs>>["jobs"][number];
