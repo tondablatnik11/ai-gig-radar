@@ -109,7 +109,7 @@ async function main(): Promise<void> {
       name: "Algora bounty (GitHub)",
       type: "api",
       language: "en",
-      config: { provider: "algora", minIntervalHours: 2, maxAgeHours: 24 * 14, maxNew: 10 },
+      config: { provider: "algora", minIntervalHours: 2, maxAgeHours: 24 * 21, maxNew: 10 },
     }),
   ]);
   log.info({ sources: sources.map((s) => ({ slug: s.slug, enabled: s.enabled })) }, "Zdroje OK");
