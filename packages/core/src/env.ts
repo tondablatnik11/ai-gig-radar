@@ -24,6 +24,9 @@ export type PublicEnv = z.infer<typeof PublicEnvSchema>;
 // Serverové proměnné (Vercel server, GitHub Actions, lokální CLI) – NIKDY do klienta
 // ---------------------------------------------------------------------------------------
 
+/** Prázdný řetězec z .env bereme jako nevyplněnou hodnotu. */
+const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
+
 export const ServerEnvSchema = PublicEnvSchema.extend({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
   APP_BASE_URL: z.url().default("http://localhost:3000"),
@@ -37,6 +40,17 @@ export const ServerEnvSchema = PublicEnvSchema.extend({
   MAX_JOB_AGE_DAYS: z.coerce.number().int().min(1).max(365).default(21),
   /** Časový rozpočet AI pipeline v jednom běhu (GitHub Actions job). */
   PIPELINE_TIME_BUDGET_SEC: z.coerce.number().int().min(10).max(3600).default(360),
+  /** Fine-grained PAT (Actions: write, jen toto repo) pro tlačítko „Spustit teď“. */
+  GITHUB_DISPATCH_TOKEN: z.preprocess(emptyToUndefined, z.string().min(20).optional()),
+  /** owner/repo, kde běží workflow radar.yml. */
+  GITHUB_REPOSITORY: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .regex(/^[\w.-]+\/[\w.-]+$/, "GITHUB_REPOSITORY musí být owner/repo")
+      .optional(),
+  ),
+  GITHUB_DISPATCH_REF: z.string().default("main"),
 });
 export type ServerEnv = z.infer<typeof ServerEnvSchema>;
 

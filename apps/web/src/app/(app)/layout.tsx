@@ -30,6 +30,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             <Link href="/jobs" className="text-muted-foreground hover:text-foreground text-sm">
               Poptávky
             </Link>
+            <Link href="/import" className="text-muted-foreground hover:text-foreground text-sm">
+              Import
+            </Link>
           </nav>
           <Suspense fallback={null}>
             <UserMenu />

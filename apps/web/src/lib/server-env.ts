@@ -9,6 +9,9 @@ const WebServerEnvSchema = ServerEnvSchema.pick({
   APP_BASE_URL: true,
   LOG_LEVEL: true,
   DISPLAY_THRESHOLD: true,
+  GITHUB_DISPATCH_TOKEN: true,
+  GITHUB_REPOSITORY: true,
+  GITHUB_DISPATCH_REF: true,
 });
 type WebServerEnv = z.infer<typeof WebServerEnvSchema>;
 

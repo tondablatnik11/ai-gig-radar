@@ -18,6 +18,25 @@ Před implementací každého adaptéru ve fázi 4 ověřit aktuální ToS a `ro
 | algora.io                | bounties (GitHub API)           | open-source bounty                                               |
 | issuehunt.io             | bounties (GitHub API)           | open-source bounty                                               |
 
+## Ověření kanálů (fáze 4, 13. 12. 2026)
+
+| Zdroj          | Stav           | Zjištění                                                                                                                     |
+| -------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| webtrh.cz      | **zapojeno**   | `robots.txt` zakazuje jen `/wp-admin/`; RSS i WP REST API jsou vypnuté → adaptér `html` (parser `webtrh`) nad `/poptavky/`   |
+| reddit.com     | **nezapojeno** | `robots.txt`: `User-agent: * / Disallow: /`; `/r/forhire/new/.rss` vrací 404, druhý feed 429 → v souladu s pravidly nelze    |
+| useme.com      | **nezapojeno** | `robots.txt` zakazuje `/cs/` a další jazykové verze, `crawl-delay: 10`; povolené `/en/` a `/pl/` – ověřit ToS a výpis zvlášť |
+| freelancer.com | čeká           | vyžaduje registraci OAuth aplikace (rozhodnutí uživatele)                                                                    |
+| opire.dev      | čeká           | `robots.txt` povoluje vše; adaptér zatím není                                                                                |
+| algora.io      | čeká           | `robots.txt` neodpověděl (timeout) – zkusit znovu, případně jen přes GitHub API                                              |
+
+**Šetrnost webtrh adaptéru:** identifikovatelný User-Agent, `robots.txt` se kontroluje před každým požadavkem
+(respektuje i `crawl-delay`), min. 3 s mezi požadavky na doménu, 1 stránka výpisu za běh, detail jen u
+dosud neviděných poptávek (max. 15 za běh, seznam viděných v `sources.http_cache.seen`), podmíněné
+požadavky ETag/Last-Modified, při 429/5xx nejvýš 2 opakování podle `Retry-After`, 403 se nikdy neobchází.
+Běžný hodinový běh = 2 požadavky (robots + výpis) + detaily nových poptávek.
+
+Pro portály bez legitimního strojového kanálu je **bookmarklet** na stránce `/import`.
+
 ## Priorita B – jen přes e-mailový adaptér
 
 Dedikovaná schránka pro job alerty, parsování notifikačních e-mailů. Žádný scraping webu.

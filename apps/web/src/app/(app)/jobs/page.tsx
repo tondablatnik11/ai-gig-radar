@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { requireOwner } from "@/lib/auth";
+import { RunNowButton } from "./run-now-button";
 
 export const metadata: Metadata = { title: "Poptávky" };
 
@@ -202,11 +203,14 @@ function JobsSkeleton() {
 export default function JobsPage(props: PageProps<"/jobs">) {
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Poptávky</h1>
-        <p className="text-muted-foreground text-sm">
-          Nové poptávky ze všech zdrojů. AI hodnocení přibude ve fázi 2.
-        </p>
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Poptávky</h1>
+          <p className="text-muted-foreground text-sm">
+            Poptávky ze všech zdrojů s AI triáží. Sběr běží každou hodinu.
+          </p>
+        </div>
+        <RunNowButton />
       </div>
       <Suspense fallback={<JobsSkeleton />}>
         <JobsResults searchParams={props.searchParams} />

@@ -64,6 +64,14 @@ async function main(): Promise<void> {
       type: "manual",
       language: "mixed",
     }),
+    // Veřejný výpis poptávek webtrh.cz (robots.txt povoluje, RSS/API vypnuté)
+    upsertSource(db, {
+      slug: "webtrh",
+      name: "Webtrh.cz – poptávky",
+      type: "html",
+      language: "cs",
+      config: { parser: "webtrh", listUrl: "https://webtrh.cz/poptavky/", maxDetails: 15 },
+    }),
   ]);
   log.info({ sources: sources.map((s) => ({ slug: s.slug, enabled: s.enabled })) }, "Zdroje OK");
 

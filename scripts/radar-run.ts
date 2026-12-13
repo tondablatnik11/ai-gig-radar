@@ -3,7 +3,7 @@
  *
  *   pnpm radar:run                       všechny zapnuté zdroje s adaptérem
  *   pnpm radar:run --source=mock         jen vybraný zdroj (podle slugu)
- *   pnpm radar:run --no-ai               bez AI pipeline (ve fázi 1 je to jediný režim)
+ *   pnpm radar:run --no-ai               jen sběr (AI triáž je `pnpm pipeline:run`)
  *   pnpm radar:run --trigger=cron        jak byl běh spuštěn (cron | manual | local | ui)
  *
  * Každý zdroj běží izolovaně: chyba jednoho neshodí ostatní. Výsledek je v tabulce runs.
@@ -197,7 +197,9 @@ async function main(): Promise<void> {
   }
 
   if (!values["no-ai"]) {
-    log.info("AI pipeline přibude ve fázi 2 – teď proběhl jen sběr poptávek");
+    log.info(
+      "Sběr hotový – AI triáž spouští samostatně `pnpm pipeline:run` (v CI krok workflow radar.yml)",
+    );
   }
 
   console.table(

@@ -20,7 +20,7 @@ export interface FetchContext {
 export interface FetchResult<Raw> {
   items: Raw[];
   /** Nové hodnoty HTTP cache (ETag, Last-Modified), které se uloží ke zdroji. */
-  httpCache?: Record<string, string | number | boolean | null>;
+  httpCache?: Record<string, string | number | boolean | null | string[]>;
   /** Server odpověděl 304 Not Modified – nic nového. */
   notModified?: boolean;
 }
