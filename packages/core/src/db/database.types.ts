@@ -304,6 +304,7 @@ export type Database = {
       };
       jobs: {
         Row: {
+          analysis_attempts: number;
           analysis_status: string;
           attractiveness: string | null;
           bids_count: number | null;
@@ -323,6 +324,7 @@ export type Database = {
           final_score: number | null;
           id: number;
           language: string | null;
+          next_retry_at: string | null;
           notes: string | null;
           posted_at: string | null;
           prefilter_reason: string | null;
@@ -341,6 +343,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          analysis_attempts?: number;
           analysis_status?: string;
           attractiveness?: string | null;
           bids_count?: number | null;
@@ -360,6 +363,7 @@ export type Database = {
           final_score?: number | null;
           id?: never;
           language?: string | null;
+          next_retry_at?: string | null;
           notes?: string | null;
           posted_at?: string | null;
           prefilter_reason?: string | null;
@@ -377,6 +381,7 @@ export type Database = {
           url?: string | null;
         };
         Update: {
+          analysis_attempts?: number;
           analysis_status?: string;
           attractiveness?: string | null;
           bids_count?: number | null;
@@ -396,6 +401,7 @@ export type Database = {
           final_score?: number | null;
           id?: never;
           language?: string | null;
+          next_retry_at?: string | null;
           notes?: string | null;
           posted_at?: string | null;
           prefilter_reason?: string | null;

@@ -1,4 +1,4 @@
-import { getJob } from "@gig-radar/core/db";
+import { getJob, getLatestAnalysis } from "@gig-radar/core/db";
 import { formatBudget, formatDateTime } from "@gig-radar/core/format";
 import { JOB_STATUS_LABELS, type JobStatus } from "@gig-radar/core/schemas";
 import { safeExternalUrl } from "@gig-radar/core/url";
@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AiAssessment } from "@/components/ai-assessment";
 import { AnalysisBadge, JobStatusBadge } from "@/components/job-badges";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,7 +44,7 @@ async function JobDetail({ params }: { params: Params }) {
   const jobId = Number(id);
   if (!Number.isSafeInteger(jobId) || jobId < 1) notFound();
 
-  const job = await getJob(db, jobId);
+  const [job, analysis] = await Promise.all([getJob(db, jobId), getLatestAnalysis(db, jobId)]);
   if (!job) notFound();
   const externalUrl = safeExternalUrl(job.url);
 
@@ -56,7 +57,11 @@ async function JobDetail({ params }: { params: Params }) {
         <h1 className="text-2xl font-semibold tracking-tight">{job.title}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <JobStatusBadge status={job.status} />
-          <AnalysisBadge status={job.analysis_status} score={job.final_score} />
+          <AnalysisBadge
+            status={job.analysis_status}
+            score={job.final_score}
+            triageScore={job.triage_score}
+          />
           {job.duplicate_of ? (
             <Link
               href={`/jobs/${job.duplicate_of}`}
@@ -118,14 +123,11 @@ async function JobDetail({ params }: { params: Params }) {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>AI hodnocení</CardTitle>
-              <CardDescription>
-                Skóre, odhad hodin, plán, pitch a exekuční prompt přibudou ve fázi 2.
-              </CardDescription>
-            </CardHeader>
-          </Card>
+          <AiAssessment
+            analysis={analysis}
+            prefilterReason={job.prefilter_reason}
+            analysisStatus={job.analysis_status}
+          />
 
           <Card>
             <CardHeader>

@@ -13,10 +13,18 @@
     "./text": "./src/text.ts",
     "./url": "./src/url.ts",
     "./auth-link": "./src/auth-link.ts",
-    "./format": "./src/format.ts"
+    "./format": "./src/format.ts",
+    "./llm": "./src/llm/index.ts",
+    "./agents": "./src/agents/index.ts",
+    "./pipeline": "./src/pipeline/index.ts",
+    "./scoring": "./src/scoring/index.ts",
+    "./eval": "./src/eval/index.ts"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
+    "@ai-sdk/openai-compatible": "^3.0.105",
     "@supabase/supabase-js": "^2.120.0",
+    "ai": "^7.1.5",
     "pino": "^10.4.0",
     "zod": "^4.6.7"
   }

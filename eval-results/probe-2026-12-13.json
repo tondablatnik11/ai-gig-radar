@@ -1,0 +1,503 @@
+{
+  "createdAt": "2026-12-13T18:36:32.653Z",
+  "rows": [
+    {
+      "route": "groq_oss",
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "configuredMode": "json_mode",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "http_error",
+          "httpStatus": 400,
+          "latencyMs": 181,
+          "error": "invalid JSON schema for response_format: 'response': /required: `required` is required to be supplied and to be an array including every key in properties. The following properties must be listed in `required`: comment"
+        },
+        {
+          "mode": "json_mode",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 515,
+          "error": null
+        }
+      ],
+      "recommendedMode": "json_mode",
+      "latencyMs": 515,
+      "contextWindow": 131072,
+      "rateLimitHeaders": {
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "999",
+        "x-ratelimit-remaining-tokens": "7539",
+        "x-ratelimit-reset-requests": "1m26.4s",
+        "x-ratelimit-reset-tokens": "3.457s"
+      }
+    },
+    {
+      "route": "groq_qwen",
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "configuredMode": "json_mode",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "http_error",
+          "httpStatus": 400,
+          "latencyMs": 39,
+          "error": "invalid JSON schema for response_format: 'response': /required: `required` is required to be supplied and to be an array including every key in properties. The following properties must be listed in `required`: comment"
+        },
+        {
+          "mode": "json_mode",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 385,
+          "error": null
+        }
+      ],
+      "recommendedMode": "json_mode",
+      "latencyMs": 385,
+      "contextWindow": 131072,
+      "rateLimitHeaders": {
+        "x-ratelimit-limit-requests": "1000",
+        "x-ratelimit-limit-tokens": "8000",
+        "x-ratelimit-remaining-requests": "999",
+        "x-ratelimit-remaining-tokens": "7761",
+        "x-ratelimit-reset-requests": "1m26.4s",
+        "x-ratelimit-reset-tokens": "1.792s"
+      }
+    },
+    {
+      "route": "cerebras_oss",
+      "provider": "cerebras",
+      "model": "gpt-oss-120b",
+      "configuredMode": "json_mode",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 386,
+          "error": null
+        }
+      ],
+      "recommendedMode": "native",
+      "latencyMs": 386,
+      "contextWindow": null,
+      "rateLimitHeaders": {
+        "x-ratelimit-limit-requests-day": "2400",
+        "x-ratelimit-limit-requests-hour": "150",
+        "x-ratelimit-limit-requests-minute": "5",
+        "x-ratelimit-limit-tokens-day": "1000000",
+        "x-ratelimit-limit-tokens-hour": "1000000",
+        "x-ratelimit-limit-tokens-minute": "30000",
+        "x-ratelimit-remaining-requests-day": "2399",
+        "x-ratelimit-remaining-requests-hour": "149",
+        "x-ratelimit-remaining-requests-minute": "4",
+        "x-ratelimit-remaining-tokens-day": "998420",
+        "x-ratelimit-remaining-tokens-hour": "2998420",
+        "x-ratelimit-remaining-tokens-minute": "28420"
+      }
+    },
+    {
+      "route": "cerebras_qwen",
+      "provider": "cerebras",
+      "model": "qwen-3.8-27b",
+      "configuredMode": "json_mode",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 634,
+          "error": null
+        }
+      ],
+      "recommendedMode": "native",
+      "latencyMs": 634,
+      "contextWindow": null,
+      "rateLimitHeaders": {
+        "x-ratelimit-limit-requests-day": "648000",
+        "x-ratelimit-limit-requests-hour": "27000",
+        "x-ratelimit-limit-requests-minute": "450",
+        "x-ratelimit-limit-tokens-day": "216000000",
+        "x-ratelimit-limit-tokens-hour": "9000000",
+        "x-ratelimit-limit-tokens-minute": "150000",
+        "x-ratelimit-remaining-requests-day": "647999",
+        "x-ratelimit-remaining-requests-hour": "26999",
+        "x-ratelimit-remaining-requests-minute": "449",
+        "x-ratelimit-remaining-tokens-day": "215998420",
+        "x-ratelimit-remaining-tokens-hour": "44998420",
+        "x-ratelimit-remaining-tokens-minute": "148420"
+      }
+    },
+    {
+      "route": "gemini_pro",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash",
+      "configuredMode": "native",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "timeout",
+          "httpStatus": null,
+          "latencyMs": 60008,
+          "error": "The operation was aborted due to timeout"
+        },
+        {
+          "mode": "json_mode",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 48039,
+          "error": null
+        }
+      ],
+      "recommendedMode": "json_mode",
+      "latencyMs": 48039,
+      "contextWindow": 1048576,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "gemini_lite",
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "configuredMode": "native",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 698,
+          "error": null
+        }
+      ],
+      "recommendedMode": "native",
+      "latencyMs": 698,
+      "contextWindow": 1048576,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "mistral_magistral",
+      "provider": "mistral",
+      "model": "magistral-medium-latest",
+      "configuredMode": "json_mode",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "http_error",
+          "httpStatus": 402,
+          "latencyMs": 258,
+          "error": "Payment Required"
+        },
+        {
+          "mode": "json_mode",
+          "status": "http_error",
+          "httpStatus": 402,
+          "latencyMs": 107,
+          "error": "Payment Required"
+        },
+        {
+          "mode": "prompt",
+          "status": "http_error",
+          "httpStatus": 402,
+          "latencyMs": 97,
+          "error": "Payment Required"
+        }
+      ],
+      "recommendedMode": null,
+      "latencyMs": null,
+      "contextWindow": 262144,
+      "rateLimitHeaders": {
+        "x-ratelimit-limit-req-minute": "0",
+        "x-ratelimit-remaining-req-minute": "0"
+      }
+    },
+    {
+      "route": "mistral_medium",
+      "provider": "mistral",
+      "model": "mistral-medium-latest",
+      "configuredMode": "json_mode",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "http_error",
+          "httpStatus": 402,
+          "latencyMs": 96,
+          "error": "Payment Required"
+        },
+        {
+          "mode": "json_mode",
+          "status": "http_error",
+          "httpStatus": 402,
+          "latencyMs": 113,
+          "error": "Payment Required"
+        },
+        {
+          "mode": "prompt",
+          "status": "http_error",
+          "httpStatus": 402,
+          "latencyMs": 499,
+          "error": "Payment Required"
+        }
+      ],
+      "recommendedMode": null,
+      "latencyMs": null,
+      "contextWindow": 262144,
+      "rateLimitHeaders": {
+        "x-ratelimit-limit-req-minute": "0",
+        "x-ratelimit-remaining-req-minute": "0"
+      }
+    },
+    {
+      "route": "nvidia_glm",
+      "provider": "nvidia",
+      "model": "z-ai/glm-5.3-flash",
+      "configuredMode": "prompt",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "timeout",
+          "httpStatus": null,
+          "latencyMs": 60007,
+          "error": "The operation was aborted due to timeout"
+        },
+        {
+          "mode": "json_mode",
+          "status": "timeout",
+          "httpStatus": null,
+          "latencyMs": 60011,
+          "error": "The operation was aborted due to timeout"
+        },
+        {
+          "mode": "prompt",
+          "status": "timeout",
+          "httpStatus": null,
+          "latencyMs": 60011,
+          "error": "The operation was aborted due to timeout"
+        }
+      ],
+      "recommendedMode": null,
+      "latencyMs": null,
+      "contextWindow": null,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "nvidia_minimax",
+      "provider": "nvidia",
+      "model": "minimaxai/minimax-m3.1-flash",
+      "configuredMode": "prompt",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 3231,
+          "error": null
+        }
+      ],
+      "recommendedMode": "native",
+      "latencyMs": 3231,
+      "contextWindow": null,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "nvidia_nemotron_super",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "configuredMode": "prompt",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 7451,
+          "error": null
+        }
+      ],
+      "recommendedMode": "native",
+      "latencyMs": 7451,
+      "contextWindow": null,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "nvidia_nemotron_ultra",
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "configuredMode": "prompt",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 63810,
+          "error": null
+        }
+      ],
+      "recommendedMode": "native",
+      "latencyMs": 63810,
+      "contextWindow": null,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "nvidia_mistral_large",
+      "provider": "nvidia",
+      "model": "mistralai/mistral-large-4-1t-a52b",
+      "configuredMode": "prompt",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 177281,
+          "error": null
+        }
+      ],
+      "recommendedMode": "native",
+      "latencyMs": 177281,
+      "contextWindow": null,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "nvidia_kimi",
+      "provider": "nvidia",
+      "model": "moonshotai/kimi-k3.1-pro",
+      "configuredMode": "prompt",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "http_error",
+          "httpStatus": 503,
+          "latencyMs": 15375,
+          "error": "Service Unavailable"
+        },
+        {
+          "mode": "json_mode",
+          "status": "http_error",
+          "httpStatus": 503,
+          "latencyMs": 15416,
+          "error": "Service Unavailable"
+        },
+        {
+          "mode": "prompt",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 67159,
+          "error": null
+        }
+      ],
+      "recommendedMode": "prompt",
+      "latencyMs": 67159,
+      "contextWindow": 1048576,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "openrouter_gemma",
+      "provider": "openrouter",
+      "model": "google/gemma-4-31b-it:free",
+      "configuredMode": "json_mode",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "rate_limited",
+          "httpStatus": 429,
+          "latencyMs": 394,
+          "error": "Provider returned error"
+        }
+      ],
+      "recommendedMode": null,
+      "latencyMs": null,
+      "contextWindow": 262144,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "openrouter_nemotron",
+      "provider": "openrouter",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "configuredMode": "json_mode",
+      "available": true,
+      "unavailableReason": null,
+      "modes": [
+        {
+          "mode": "native",
+          "status": "ok",
+          "httpStatus": null,
+          "latencyMs": 8264,
+          "error": null
+        }
+      ],
+      "recommendedMode": "native",
+      "latencyMs": 8264,
+      "contextWindow": 1000000,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "sambanova",
+      "provider": "sambanova",
+      "model": "Meta-Llama-3.3-70B-Instruct",
+      "configuredMode": "prompt",
+      "available": false,
+      "unavailableReason": "chybí SAMBANOVA_API_KEY",
+      "modes": [],
+      "recommendedMode": null,
+      "latencyMs": null,
+      "contextWindow": null,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "cloudflare",
+      "provider": "cloudflare",
+      "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "configuredMode": "prompt",
+      "available": false,
+      "unavailableReason": "chybí CLOUDFLARE_AI_TOKEN",
+      "modes": [],
+      "recommendedMode": null,
+      "latencyMs": null,
+      "contextWindow": null,
+      "rateLimitHeaders": {}
+    },
+    {
+      "route": "hf_router",
+      "provider": "hf",
+      "model": "meta-llama/Llama-3.3-70B-Instruct",
+      "configuredMode": "prompt",
+      "available": false,
+      "unavailableReason": "chybí HF_TOKEN",
+      "modes": [],
+      "recommendedMode": null,
+      "latencyMs": null,
+      "contextWindow": null,
+      "rateLimitHeaders": {}
+    }
+  ]
+}

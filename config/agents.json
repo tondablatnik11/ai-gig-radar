@@ -1,0 +1,24 @@
+{
+  "$comment": "Řetězy modelů pro agenty (primární model + fallbacky). Triáž je sloučená (Scout + Judge v jednom volání). Pořadí podle pnpm llm:probe 13. 12. 2026: Mistral vrací 402 (klíč bez free tieru) – vyřazen, dokud se neaktivuje Experiment plán. Cerebras je trial, proto na konci. Eval 13. 12.: openrouter_nemotron je reasoning model (spotřebuje výstupní tokeny na přemýšlení, recall 0,2), groq_qwen naráží na 8K TPM – oba až na konci.",
+  "agents": {
+    "triage": {
+      "chain": [
+        "gemini_lite",
+        "groq_oss",
+        "cerebras_oss",
+        "nvidia_minimax",
+        "groq_qwen",
+        "openrouter_nemotron"
+      ],
+      "temperature": 0.1,
+      "maxOutputTokens": 3072,
+      "timeoutMs": 90000
+    },
+    "judge_full": {
+      "chain": ["gemini_pro", "groq_oss", "nvidia_glm", "cerebras_oss"],
+      "temperature": 0.1,
+      "maxOutputTokens": 4096,
+      "timeoutMs": 120000
+    }
+  }
+}

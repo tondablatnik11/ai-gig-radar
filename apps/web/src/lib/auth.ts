@@ -1,6 +1,7 @@
 import "server-only";
 import type { DbClient } from "@gig-radar/core/db";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
@@ -12,6 +13,8 @@ export interface OwnerSession {
 
 /** Ověřená session (JWT ověřený přes getClaims), nebo null. Jednou za request. */
 export const getSession = cache(async (): Promise<OwnerSession | null> => {
+  // Klient i ověření JWT pracují s aktuálním časem – renderovat až při requestu, ne při prerenderu
+  await connection();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;

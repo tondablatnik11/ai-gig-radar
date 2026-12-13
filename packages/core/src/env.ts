@@ -33,6 +33,10 @@ export const ServerEnvSchema = PublicEnvSchema.extend({
   NOTIFY_THRESHOLD: threshold(95),
   DAILY_LLM_BUDGET_USD: z.coerce.number().min(0).default(0),
   DAILY_LLM_REQUEST_BUDGET: z.coerce.number().int().min(0).default(2000),
+  /** Poptávky starší než N dní pre-filtr vyřadí. */
+  MAX_JOB_AGE_DAYS: z.coerce.number().int().min(1).max(365).default(21),
+  /** Časový rozpočet AI pipeline v jednom běhu (GitHub Actions job). */
+  PIPELINE_TIME_BUDGET_SEC: z.coerce.number().int().min(10).max(3600).default(360),
 });
 export type ServerEnv = z.infer<typeof ServerEnvSchema>;
 

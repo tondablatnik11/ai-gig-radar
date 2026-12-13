@@ -19,11 +19,18 @@
     "db:types": "tsx scripts/db.ts types && prettier --write packages/core/src/db/database.types.ts",
     "db:seed": "tsx scripts/seed.ts",
     "auth:link": "tsx scripts/auth-link.ts",
-    "radar:run": "tsx scripts/radar-run.ts"
+    "radar:run": "tsx scripts/radar-run.ts",
+    "pipeline:run": "tsx scripts/pipeline-run.ts",
+    "llm:probe": "tsx scripts/llm-probe.ts",
+    "eval": "tsx scripts/eval.ts"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
+    "@ai-sdk/openai-compatible": "^3.0.105",
     "@gig-radar/core": "workspace:*",
-    "@gig-radar/sources": "workspace:*"
+    "@gig-radar/sources": "workspace:*",
+    "ai": "^7.1.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

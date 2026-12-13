@@ -48,6 +48,9 @@ export async function finishRun(
     itemsAnalyzed?: number;
     errors?: RunErrorEntry[];
     meta?: NonNullable<Json>;
+    tokensIn?: number;
+    tokensOut?: number;
+    costUsd?: number;
   },
 ): Promise<void> {
   const { error } = await db
@@ -59,6 +62,9 @@ export async function finishRun(
       items_new: result.itemsNew ?? 0,
       items_analyzed: result.itemsAnalyzed ?? 0,
       errors: (result.errors ?? []) as unknown as NonNullable<Json>,
+      tokens_in: result.tokensIn ?? 0,
+      tokens_out: result.tokensOut ?? 0,
+      cost_usd: result.costUsd ?? 0,
       ...(result.meta === undefined ? {} : { meta: result.meta }),
     })
     .eq("id", runId);

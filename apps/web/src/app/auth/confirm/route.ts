@@ -17,7 +17,13 @@ export async function GET(request: NextRequest) {
   const link = parseAuthLink(request.nextUrl.searchParams);
 
   if (link.kind === "invalid") {
-    log.warn({ reason: link.reason }, "Přihlašovací odkaz bez platných parametrů");
+    log.warn(
+      {
+        reason: link.reason,
+        providerCode: link.reason === "provider_error" ? link.providerCode : undefined,
+      },
+      "Přihlašovací odkaz je neplatný",
+    );
     redirect("/auth/error?reason=link");
   }
 

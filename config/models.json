@@ -1,0 +1,269 @@
+{
+  "$comment": "Registr LLM routes převzatý ze stocks-quant-terminal (backend/app/ai/llm.py + council.py). Názvy env proměnných jsou stejné jako ve stocks. Limity: 'oficiální' = z dokumentace providera, 'odhad' = konzervativní odhad, skutečná čísla pro vaše klíče ukáže pnpm llm:probe.",
+  "providers": {
+    "groq": {
+      "kind": "openai_compatible",
+      "baseURL": "https://api.groq.com/openai/v1",
+      "keyEnv": ["GROQ_API_KEY"]
+    },
+    "cerebras": {
+      "kind": "openai_compatible",
+      "baseURL": "https://api.cerebras.ai/v1",
+      "keyEnv": ["CEREBRAS_API_KEY"],
+      "note": "Jen trial ($5 na 30 dní) – v řetězech vždy poslední."
+    },
+    "gemini": {
+      "kind": "google",
+      "baseURL": "https://generativelanguage.googleapis.com/v1beta",
+      "keyEnv": ["GEMINI_API_KEY"]
+    },
+    "mistral": {
+      "kind": "openai_compatible",
+      "baseURL": "https://api.mistral.ai/v1",
+      "keyEnv": ["MISTRAL_DIRECT_API_KEY"]
+    },
+    "nvidia": {
+      "kind": "openai_compatible",
+      "baseURL": "https://integrate.api.nvidia.com/v1",
+      "baseURLEnv": "NVIDIA_BASE_URL",
+      "keyEnv": ["NVIDIA_NEMOTRON_API_KEY", "NVIDIA_KIMI_API_KEY", "NVIDIA_MISTRAL_API_KEY"],
+      "note": "NVIDIA limity nepublikuje (per model); komunitně ~40 RPM."
+    },
+    "openrouter": {
+      "kind": "openai_compatible",
+      "baseURL": "https://openrouter.ai/api/v1",
+      "keyEnv": ["OPENROUTER_API_KEY"],
+      "limits": {
+        "rpm": 20,
+        "rpd": 50
+      },
+      "limitsSource": "oficiální: free modely sdílí 20 RPM a 50 RPD na účet (1000 RPD od 10 kreditů)"
+    },
+    "sambanova": {
+      "kind": "openai_compatible",
+      "baseURL": "https://api.sambanova.ai/v1",
+      "keyEnv": ["SAMBANOVA_API_KEY"]
+    },
+    "cloudflare": {
+      "kind": "openai_compatible",
+      "baseURL": "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1",
+      "keyEnv": ["CLOUDFLARE_AI_TOKEN"],
+      "requiresEnv": ["CLOUDFLARE_ACCOUNT_ID"]
+    },
+    "hf": {
+      "kind": "openai_compatible",
+      "baseURL": "https://router.huggingface.co/v1",
+      "keyEnv": ["HF_TOKEN"]
+    }
+  },
+  "routes": {
+    "groq_oss": {
+      "provider": "groq",
+      "model": "openai/gpt-oss-120b",
+      "structured": "json_mode",
+      "reasoningEffort": "low",
+      "limits": {
+        "rpm": 30,
+        "rpd": 1000,
+        "tpm": 8000,
+        "tpd": 200000
+      },
+      "limitsSource": "oficiální (console.groq.com/docs/rate-limits)",
+      "stocksUse": "FAST #1, SMART #2, fallback agentů rady"
+    },
+    "groq_qwen": {
+      "provider": "groq",
+      "model": "qwen/qwen3.8-27b",
+      "modelEnv": "GROQ_MODEL",
+      "structured": "json_mode",
+      "limits": {
+        "rpm": 30,
+        "rpd": 1000,
+        "tpm": 8000,
+        "tpd": 200000
+      },
+      "limitsSource": "oficiální (console.groq.com/docs/rate-limits)",
+      "stocksUse": "FAST #4, agent Historian"
+    },
+    "cerebras_oss": {
+      "provider": "cerebras",
+      "model": "gpt-oss-120b",
+      "structured": "native",
+      "reasoningEffort": "low",
+      "limits": {
+        "rpm": 5,
+        "tpd": 1000000
+      },
+      "limitsSource": "oficiální (trial)",
+      "stocksUse": "FAST #2, SMART #3"
+    },
+    "cerebras_qwen": {
+      "provider": "cerebras",
+      "model": "qwen-3.8-27b",
+      "modelEnv": "CEREBRAS_MODEL",
+      "structured": "native",
+      "limits": {
+        "rpm": 300,
+        "tpm": 150000
+      },
+      "limitsSource": "oficiální (trial)",
+      "stocksUse": "FAST #5, fallback Auditora"
+    },
+    "gemini_pro": {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash",
+      "modelEnv": "GEMINI_PRO_MODEL",
+      "structured": "json_mode",
+      "limits": {
+        "rpm": 10,
+        "rpd": 250
+      },
+      "limitsSource": "odhad – per-project limity jsou jen v AI Studiu",
+      "stocksUse": "SMART #1: denní report, review kandidátů"
+    },
+    "gemini_lite": {
+      "provider": "gemini",
+      "model": "gemini-3.5-flash-lite",
+      "modelEnv": "GEMINI_FAST_MODEL",
+      "structured": "native",
+      "limits": {
+        "rpm": 15,
+        "rpd": 1000
+      },
+      "limitsSource": "odhad – per-project limity jsou jen v AI Studiu",
+      "stocksUse": "FAST #3, sentiment, agent Sentiment"
+    },
+    "mistral_magistral": {
+      "provider": "mistral",
+      "model": "magistral-medium-latest",
+      "structured": "json_mode",
+      "limits": {
+        "rpm": 60,
+        "tpm": 500000
+      },
+      "limitsSource": "odhad (Experiment plán ~1 req/s, 500K TPM)",
+      "stocksUse": "SMART #6 (reasoning)"
+    },
+    "mistral_medium": {
+      "provider": "mistral",
+      "model": "mistral-medium-latest",
+      "modelEnv": "MISTRAL_DIRECT_MODEL",
+      "structured": "json_mode",
+      "limits": {
+        "rpm": 60,
+        "tpm": 500000
+      },
+      "limitsSource": "odhad (Experiment plán ~1 req/s, 500K TPM)",
+      "stocksUse": "definovaná route, v řetězech nepoužitá"
+    },
+    "nvidia_glm": {
+      "provider": "nvidia",
+      "model": "z-ai/glm-5.3-flash",
+      "structured": "prompt",
+      "limits": {
+        "rpm": 40
+      },
+      "limitsSource": "odhad (NVIDIA nepublikuje)",
+      "stocksUse": "SMART #7"
+    },
+    "nvidia_minimax": {
+      "provider": "nvidia",
+      "model": "minimaxai/minimax-m3.1-flash",
+      "structured": "native",
+      "limits": {
+        "rpm": 40
+      },
+      "limitsSource": "odhad (NVIDIA nepublikuje)",
+      "stocksUse": "FAST #6, SMART #4, agent Geo-news"
+    },
+    "nvidia_nemotron_super": {
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "keyEnv": ["NVIDIA_NEMOTRON_API_KEY", "NVIDIA_KIMI_API_KEY"],
+      "structured": "native",
+      "limits": {
+        "rpm": 40
+      },
+      "limitsSource": "odhad (NVIDIA nepublikuje)",
+      "stocksUse": "definovaná route, nepoužitá"
+    },
+    "nvidia_nemotron_ultra": {
+      "provider": "nvidia",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b",
+      "modelEnv": "NVIDIA_NEMOTRON_MODEL",
+      "keyEnv": ["NVIDIA_NEMOTRON_API_KEY"],
+      "structured": "prompt",
+      "timeoutMs": 240000,
+      "limits": {
+        "rpm": 40
+      },
+      "limitsSource": "odhad (NVIDIA nepublikuje)",
+      "stocksUse": "agent Quant rady (thinking)"
+    },
+    "nvidia_mistral_large": {
+      "provider": "nvidia",
+      "model": "mistralai/mistral-large-4-1t-a52b",
+      "modelEnv": "NVIDIA_MISTRAL_MODEL",
+      "keyEnv": ["NVIDIA_MISTRAL_API_KEY"],
+      "structured": "prompt",
+      "timeoutMs": 180000,
+      "limits": {
+        "rpm": 40
+      },
+      "limitsSource": "odhad (NVIDIA nepublikuje)",
+      "stocksUse": "agent Macro/Risk rady"
+    },
+    "nvidia_kimi": {
+      "provider": "nvidia",
+      "model": "moonshotai/kimi-k3.1-pro",
+      "modelEnv": "NVIDIA_KIMI_MODEL",
+      "keyEnv": ["NVIDIA_KIMI_API_KEY"],
+      "structured": "prompt",
+      "timeoutMs": 180000,
+      "limits": {
+        "rpm": 40
+      },
+      "limitsSource": "odhad (NVIDIA nepublikuje)",
+      "stocksUse": "agent Technical rady (vision)"
+    },
+    "openrouter_gemma": {
+      "provider": "openrouter",
+      "model": "google/gemma-4-31b-it:free",
+      "structured": "json_mode",
+      "limitsSource": "sdílený limit providera",
+      "stocksUse": "FAST #7"
+    },
+    "openrouter_nemotron": {
+      "provider": "openrouter",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "modelEnv": "OPENROUTER_FREE_MODEL",
+      "structured": "native",
+      "limitsSource": "sdílený limit providera",
+      "stocksUse": "agent Auditor rady"
+    },
+    "sambanova": {
+      "provider": "sambanova",
+      "model": "Meta-Llama-3.3-70B-Instruct",
+      "modelEnv": "SAMBANOVA_MODEL",
+      "structured": "prompt",
+      "limitsSource": "neověřeno",
+      "stocksUse": "volitelný fallback (klíč prázdný)"
+    },
+    "cloudflare": {
+      "provider": "cloudflare",
+      "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "modelEnv": "CLOUDFLARE_AI_MODEL",
+      "structured": "prompt",
+      "limitsSource": "neověřeno",
+      "stocksUse": "volitelný fallback (klíč prázdný)"
+    },
+    "hf_router": {
+      "provider": "hf",
+      "model": "meta-llama/Llama-3.3-70B-Instruct",
+      "modelEnv": "HF_ROUTER_MODEL",
+      "structured": "prompt",
+      "limitsSource": "neověřeno",
+      "stocksUse": "volitelný fallback (klíč prázdný)"
+    }
+  }
+}

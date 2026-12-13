@@ -40,6 +40,29 @@ describe("parseAuthLink", () => {
     expect(parseAuthLink(params("code=&token_hash=")).kind).toBe("invalid");
   });
 
+  it("chybu vrácenou Supabase (prošlý odkaz) rozpozná i s kódem", () => {
+    expect(
+      parseAuthLink(
+        params(
+          "error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid&next=%2Fjobs",
+        ),
+      ),
+    ).toEqual({
+      kind: "invalid",
+      reason: "provider_error",
+      providerCode: "otp_expired",
+      next: "/jobs",
+    });
+  });
+
+  it("kód chyby od Supabase zkrátí a nepustí do logu nic jiného než [a-z0-9_]", () => {
+    const link = parseAuthLink(params(`error=x&error_code=${"a".repeat(80)}<script>`));
+    expect(link).toMatchObject({ kind: "invalid", reason: "provider_error" });
+    expect(
+      link.kind === "invalid" && link.reason === "provider_error" && link.providerCode,
+    ).toMatch(/^[a-z0-9_]{1,40}$/);
+  });
+
   it("next mimo aplikaci nahradí výchozí cestou", () => {
     expect(parseAuthLink(params("code=c&next=https%3A%2F%2Fevil.example")).next).toBe("/jobs");
     expect(parseAuthLink(params("code=c&next=%2F%2Fevil.example")).next).toBe("/jobs");

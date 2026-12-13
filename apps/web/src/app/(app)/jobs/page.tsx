@@ -148,7 +148,11 @@ async function JobsResults({ searchParams }: { searchParams: SearchParams }) {
                     <JobStatusBadge status={job.status} />
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    <AnalysisBadge status={job.analysis_status} score={job.final_score} />
+                    <AnalysisBadge
+                      status={job.analysis_status}
+                      score={job.final_score}
+                      triageScore={job.triage_score}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
