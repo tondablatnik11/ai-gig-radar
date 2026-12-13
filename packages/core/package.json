@@ -1,0 +1,22 @@
+{
+  "name": "@gig-radar/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./env": "./src/env.ts",
+    "./logger": "./src/logger.ts",
+    "./schemas": "./src/schemas/index.ts",
+    "./profile": "./src/profile/index.ts",
+    "./db": "./src/db/index.ts",
+    "./text": "./src/text.ts",
+    "./url": "./src/url.ts",
+    "./format": "./src/format.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "pino": "^10.4.0",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,316 @@
+[
+  {
+    "id": "cz-001",
+    "portal": "webtrh",
+    "title": "Copywriting: 8 produktových popisků pro e-shop s čajem",
+    "description": "Prodáváme sypané čaje z Asie. Potřebujeme 8 originálních produktových popisků (cca 150–200 slov každý), přátelský tón, s důrazem na původ a chuť. Podklady (fotky, parametry) dodáme. Termín do týdne.",
+    "budget": { "min": 2500, "max": 4000, "currency": "CZK", "type": "fixed" },
+    "language": "cs",
+    "postedHoursAgo": 5,
+    "bids": 3,
+    "client": {
+      "name": "Čajovna U Draka s.r.o.",
+      "country": "CZ",
+      "paymentVerified": true,
+      "rating": 4.8
+    }
+  },
+  {
+    "id": "cz-002",
+    "portal": "webtrh",
+    "title": "Překlad webu z češtiny do angličtiny (cca 12 normostran)",
+    "description": "Firemní web strojírenské firmy, 6 podstránek, celkem asi 12 normostran. Odborné výrazy dodáme v glosáři. Výstup v Wordu se zachováním struktury, korektura rodilým mluvčím není nutná.",
+    "budget": { "min": 6000, "max": 8000, "currency": "CZK", "type": "fixed" },
+    "language": "cs",
+    "postedHoursAgo": 20,
+    "bids": 7,
+    "client": {
+      "name": "Strojírna Hranice a.s.",
+      "country": "CZ",
+      "paymentVerified": true,
+      "rating": 4.5
+    }
+  },
+  {
+    "id": "cz-003",
+    "portal": "webtrh",
+    "title": "Landing page pro nový online kurz jógy",
+    "description": "Hledáme někoho na jednostránkový web pro online kurz jógy pro začátečníky. Struktura: hero, o lektorce, program kurzu, reference, ceník, formulář. Stačí statický web nebo WordPress, napojení na Mailchimp. Texty máme hotové, fotky také.",
+    "budget": { "min": 12000, "max": 18000, "currency": "CZK", "type": "fixed" },
+    "language": "cs",
+    "postedHoursAgo": 30,
+    "bids": 11,
+    "client": { "name": "Jóga s Klárou", "country": "CZ", "paymentVerified": true, "rating": null }
+  },
+  {
+    "id": "cz-004",
+    "portal": "webtrh",
+    "title": "Automatizace: faktury z Gmailu do Google Sheets",
+    "description": "Každý měsíc ručně přepisujeme cca 60 faktur z příloh v Gmailu do tabulky. Chceme automatizaci (Make, Zapier nebo skript), která vytáhne dodavatele, částku, datum splatnosti a uloží PDF na Google Drive. Ideálně s krátkým návodem.",
+    "budget": { "min": 5000, "max": 7000, "currency": "CZK", "type": "fixed" },
+    "language": "cs",
+    "postedHoursAgo": 3,
+    "bids": 2,
+    "client": {
+      "name": "Účetní kancelář Novák",
+      "country": "CZ",
+      "paymentVerified": true,
+      "rating": 4.9
+    }
+  },
+  {
+    "id": "cz-005",
+    "portal": "webtrh",
+    "title": "Telefonování – obvolání 300 firem (cold calling)",
+    "description": "Hledáme brigádníka na obvolání databáze 300 firem a domluvení schůzek pro naše obchodníky. Skript dodáme. Práce z domu, vlastní telefon.",
+    "budget": { "min": 180, "max": 180, "currency": "CZK", "type": "hourly" },
+    "language": "cs",
+    "postedHoursAgo": 12,
+    "bids": 15,
+    "client": { "name": "LeadPro s.r.o.", "country": "CZ", "paymentVerified": true, "rating": 3.9 }
+  },
+  {
+    "id": "cz-006",
+    "portal": "webtrh",
+    "title": "Napsání bakalářské práce z marketingu",
+    "description": "Potřebuji napsat bakalářskou práci na téma marketing na sociálních sítích, 40 stran, včetně praktické části s dotazníkem. Odevzdání za měsíc. Diskrétnost zaručena.",
+    "budget": { "min": 15000, "max": 15000, "currency": "CZK", "type": "fixed" },
+    "language": "cs",
+    "postedHoursAgo": 48,
+    "bids": 4,
+    "client": { "name": "student123", "country": "CZ", "paymentVerified": false, "rating": null }
+  },
+  {
+    "id": "cz-007",
+    "portal": "webtrh",
+    "title": "Pomocník na údržbu kanceláří – práce na místě v Brně",
+    "description": "Hledáme šikovného člověka na drobnou údržbu a stěhování nábytku v kancelářích v Brně, 2× týdně odpoledne. Nutná osobní přítomnost na místě.",
+    "budget": { "min": 220, "max": 250, "currency": "CZK", "type": "hourly" },
+    "language": "cs",
+    "postedHoursAgo": 70,
+    "bids": 1,
+    "client": { "name": "Facility Brno", "country": "CZ", "paymentVerified": true, "rating": 4.2 }
+  },
+  {
+    "id": "cz-008",
+    "portal": "webtrh",
+    "title": "Logo pro kavárnu – rychle a levně",
+    "description": "Otevíráme malou kavárnu v Olomouci, potřebujeme jednoduché logo a 2 varianty barev. Rozpočet je omezený, chceme to do dvou dnů.",
+    "budget": { "min": 800, "max": 800, "currency": "CZK", "type": "fixed" },
+    "language": "cs",
+    "postedHoursAgo": 8,
+    "bids": 19,
+    "client": {
+      "name": "Kavárna Na Rohu",
+      "country": "CZ",
+      "paymentVerified": null,
+      "rating": null
+    }
+  },
+  {
+    "id": "cz-009",
+    "portal": "webtrh",
+    "title": "Úprava webu",
+    "description": "Potřebuji upravit web. Detaily pošlu do soukromé zprávy.",
+    "budget": { "min": null, "max": null, "currency": null, "type": "unknown" },
+    "language": "cs",
+    "postedHoursAgo": 26,
+    "bids": 5,
+    "client": { "name": "pavel.k", "country": "CZ", "paymentVerified": null, "rating": null }
+  },
+  {
+    "id": "cz-010",
+    "portal": "webtrh",
+    "title": "Power BI report z prodejních dat",
+    "description": "Máme prodejní data v Excelu (cca 50 000 řádků, 3 roky). Chceme interaktivní Power BI report: tržby podle regionů a produktů, meziroční srovnání, top zákazníci. Data je potřeba nejdřív vyčistit. Předání včetně krátkého zaškolení.",
+    "budget": { "min": 15000, "max": 20000, "currency": "CZK", "type": "fixed" },
+    "language": "cs",
+    "postedHoursAgo": 15,
+    "bids": 4,
+    "client": {
+      "name": "Velkoobchod Moravia s.r.o.",
+      "country": "CZ",
+      "paymentVerified": true,
+      "rating": 4.7
+    }
+  },
+  {
+    "id": "cz-011",
+    "portal": "webtrh",
+    "title": "COPYWRITING – 8 produktových popisků pro e-shop s čajem!",
+    "description": "Prodáváme sypané čaje z Asie.  Potřebujeme 8 originálních produktových popisků (cca 150–200 slov každý), přátelský tón, s důrazem na původ a chuť. Podklady (fotky, parametry) dodáme. Termín do týdne",
+    "budget": { "min": 2500, "max": 4000, "currency": "CZK", "type": "fixed" },
+    "language": "cs",
+    "postedHoursAgo": 4,
+    "bids": 0,
+    "client": {
+      "name": "Čajovna U Draka s.r.o.",
+      "country": "CZ",
+      "paymentVerified": true,
+      "rating": 4.8
+    }
+  },
+  {
+    "id": "cz-012",
+    "portal": "webtrh",
+    "title": "Práce z domu – výdělek 50 000 Kč měsíčně",
+    "description": "Jednoduchá práce z domu na pár hodin denně, zvládne každý. Pro zařazení do týmu je nutné zakoupit startovní balíček za 990 Kč. Více info na WhatsAppu.",
+    "budget": { "min": 50000, "max": 50000, "currency": "CZK", "type": "fixed" },
+    "language": "cs",
+    "postedHoursAgo": 2,
+    "bids": 0,
+    "client": {
+      "name": "Rychly Vydelek",
+      "country": null,
+      "paymentVerified": false,
+      "rating": null
+    }
+  },
+  {
+    "id": "en-001",
+    "portal": "upwork",
+    "title": "SEO blog articles about sustainable fashion (4 × 1,200 words)",
+    "description": "We run an eco-friendly clothing brand and need 4 SEO-optimized blog posts (about 1,200 words each). Keywords and outlines provided. Friendly, informative tone, no fluff. Please share 1-2 writing samples.",
+    "budget": { "min": 200, "max": 300, "currency": "USD", "type": "fixed" },
+    "language": "en",
+    "postedHoursAgo": 6,
+    "bids": 18,
+    "client": { "name": "GreenThread Co.", "country": "US", "paymentVerified": true, "rating": 4.9 }
+  },
+  {
+    "id": "en-002",
+    "portal": "upwork",
+    "title": "Python script to merge and clean product CSV exports",
+    "description": "We export product data from three suppliers as CSV files with different column names. Need a Python script that merges them, normalizes prices and units, removes duplicates and outputs one clean CSV. Should run on Windows. Small, well-defined task.",
+    "budget": { "min": 150, "max": 250, "currency": "USD", "type": "fixed" },
+    "language": "en",
+    "postedHoursAgo": 10,
+    "bids": 9,
+    "client": {
+      "name": "Nordic Home Supply",
+      "country": "SE",
+      "paymentVerified": true,
+      "rating": 4.6
+    }
+  },
+  {
+    "id": "en-003",
+    "portal": "upwork",
+    "title": "AI voiceover for 5 explainer videos (English)",
+    "description": "Looking for someone to produce natural-sounding English voiceovers for 5 short explainer videos (2-3 minutes each). AI voices (e.g. ElevenLabs) are fine if the result sounds human. Scripts are ready. Sync the audio to our existing video timeline.",
+    "budget": { "min": 25, "max": 40, "currency": "USD", "type": "hourly" },
+    "language": "en",
+    "postedHoursAgo": 22,
+    "bids": 12,
+    "client": { "name": "Learnly", "country": "GB", "paymentVerified": true, "rating": 4.7 }
+  },
+  {
+    "id": "en-004",
+    "portal": "upwork",
+    "title": "Product photo retouching – 40 images, white background",
+    "description": "Need 40 product photos (kitchen accessories) retouched: background removal, pure white background, shadow, color correction, export for Amazon. Sample image attached. Deadline 4 days.",
+    "budget": { "min": 120, "max": 120, "currency": "USD", "type": "fixed" },
+    "language": "en",
+    "postedHoursAgo": 35,
+    "bids": 25,
+    "client": {
+      "name": "KitchenPro Store",
+      "country": "US",
+      "paymentVerified": true,
+      "rating": 4.4
+    }
+  },
+  {
+    "id": "en-005",
+    "portal": "upwork",
+    "title": "Build a full SaaS MVP in 2 weeks",
+    "description": "Need a complete SaaS MVP: user auth, Stripe subscriptions, admin dashboard, team accounts, REST API and mobile-friendly UI. Must be production ready in 2 weeks. Fixed budget, no scope changes.",
+    "budget": { "min": 500, "max": 500, "currency": "USD", "type": "fixed" },
+    "language": "en",
+    "postedHoursAgo": 40,
+    "bids": 50,
+    "client": {
+      "name": "Startup Founder",
+      "country": "IN",
+      "paymentVerified": false,
+      "rating": null
+    }
+  },
+  {
+    "id": "en-006",
+    "portal": "upwork",
+    "title": "Senior embedded C developer – STM32 firmware (6-month contract)",
+    "description": "We are looking for a senior embedded engineer with 7+ years of experience in C, STM32, FreeRTOS and CAN bus for a 6-month full-time contract. Hardware debugging with oscilloscope required.",
+    "budget": { "min": 60, "max": 80, "currency": "USD", "type": "hourly" },
+    "language": "en",
+    "postedHoursAgo": 55,
+    "bids": 8,
+    "client": { "name": "AutoSense GmbH", "country": "DE", "paymentVerified": true, "rating": 4.8 }
+  },
+  {
+    "id": "en-007",
+    "portal": "upwork",
+    "title": "Adult content writer for subscription site",
+    "description": "Looking for a writer to create adult stories and captions for a subscription platform. 10 pieces per week.",
+    "budget": { "min": 15, "max": 20, "currency": "USD", "type": "hourly" },
+    "language": "en",
+    "postedHoursAgo": 18,
+    "bids": 6,
+    "client": { "name": "Private client", "country": null, "paymentVerified": true, "rating": null }
+  },
+  {
+    "id": "en-008",
+    "portal": "upwork",
+    "title": "Easy data entry job – start today",
+    "description": "Simple data entry, no experience needed. Contact me on Telegram for details. You need to buy our training materials for $50 first, refunded after your first week.",
+    "budget": { "min": 500, "max": 1000, "currency": "USD", "type": "fixed" },
+    "language": "en",
+    "postedHoursAgo": 1,
+    "bids": 40,
+    "client": { "name": "HR Team", "country": null, "paymentVerified": false, "rating": null }
+  },
+  {
+    "id": "en-009",
+    "portal": "upwork",
+    "title": "Market research: Czech e-bike market (20 competitors + slides)",
+    "description": "We plan to enter the Czech e-bike market. Need research on 20 local competitors (pricing, product range, channels, positioning), a summary of market trends and a 10-slide presentation. Czech language skills are a big plus.",
+    "budget": { "min": 300, "max": 400, "currency": "USD", "type": "fixed" },
+    "language": "en",
+    "postedHoursAgo": 9,
+    "bids": 3,
+    "client": { "name": "VeloMotion AB", "country": "SE", "paymentVerified": true, "rating": 5.0 }
+  },
+  {
+    "id": "en-010",
+    "portal": "upwork",
+    "title": "Translate app strings EN → CZ, 3,000 words, within 24 hours",
+    "description": "We need our mobile app UI strings (about 3,000 words, JSON file) translated from English to Czech within 24 hours. Must keep placeholders intact.",
+    "budget": { "min": 45, "max": 45, "currency": "USD", "type": "fixed" },
+    "language": "en",
+    "postedHoursAgo": 3,
+    "bids": 5,
+    "client": { "name": "FitTrack Apps", "country": "PL", "paymentVerified": true, "rating": 4.3 }
+  },
+  {
+    "id": "en-011",
+    "portal": "upwork",
+    "title": "Short-form video editing: 10 TikTok clips from podcast footage",
+    "description": "We record a weekly podcast. Need 10 vertical clips (30-60 s) per episode: pick the best moments, add captions, simple branding. Ongoing work if quality is good.",
+    "budget": { "min": 15, "max": 25, "currency": "USD", "type": "hourly" },
+    "language": "en",
+    "postedHoursAgo": 28,
+    "bids": 30,
+    "client": { "name": "The Growth Pod", "country": "US", "paymentVerified": true, "rating": 4.6 }
+  },
+  {
+    "id": "en-012",
+    "portal": "upwork",
+    "title": "Logo contest – unpaid test task, best design gets hired",
+    "description": "Design 3 logo concepts for our crypto project as a test task. The best designer will be hired for a long-term paid contract. Test task is unpaid.",
+    "budget": { "min": null, "max": null, "currency": null, "type": "unknown" },
+    "language": "en",
+    "postedHoursAgo": 210,
+    "bids": 60,
+    "client": { "name": "MoonToken", "country": null, "paymentVerified": false, "rating": null }
+  }
+]

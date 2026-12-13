@@ -1,0 +1,7 @@
+node_modules
+.next
+pnpm-lock.yaml
+supabase/.temp
+eval-results
+docs/PROMPT_ai-gig-radar.md
+apps/web/AGENTS.md

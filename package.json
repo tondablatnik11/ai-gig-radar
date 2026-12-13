@@ -1,0 +1,39 @@
+{
+  "name": "ai-gig-radar",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.10.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter web typecheck",
+    "lint": "eslint . --max-warnings=0 && pnpm --filter web lint",
+    "test": "vitest run --project unit",
+    "test:db": "vitest run --project db",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:push": "tsx scripts/db.ts push",
+    "db:types": "tsx scripts/db.ts types && prettier --write packages/core/src/db/database.types.ts",
+    "db:seed": "tsx scripts/seed.ts",
+    "radar:run": "tsx scripts/radar-run.ts"
+  },
+  "dependencies": {
+    "@gig-radar/core": "workspace:*",
+    "@gig-radar/sources": "workspace:*"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@types/node": "^24.10.0",
+    "eslint": "^9.39.5",
+    "globals": "^16.4.0",
+    "prettier": "^3.10.2",
+    "supabase": "^3.6.0",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,13 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm 11: povolené build skripty závislostí (vše ostatní je zablokované)
+allowBuilds:
+  supabase: true
+  esbuild: true
+  sharp: false
+  unrs-resolver: false
+
+minimumReleaseAgeExclude:
+  - tsx@4.23.16

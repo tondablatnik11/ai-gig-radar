@@ -1,0 +1,37 @@
+# Závislosti
+node_modules/
+.pnpm-store/
+
+# Build výstupy
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Tajné hodnoty: repo je veřejné, žádný .env se necommituje (kromě vzoru)
+.env
+.env.*
+!.env.example
+
+# Supabase lokální stav
+supabase/.branches/
+supabase/.temp/
+
+# Testy a nástroje
+coverage/
+test-results/
+playwright-report/
+.vercel/
+
+# Lokální cache evalů (výsledky v eval-results/ se commitují)
+.cache/
+
+# Claude Code: lokální nastavení se necommituje (launch.json ano)
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log

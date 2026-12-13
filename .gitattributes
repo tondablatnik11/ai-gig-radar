@@ -1,0 +1,13 @@
+# Konce řádků: v repu i v pracovní kopii vždy LF (Prettier kontroluje LF i na Windows)
+* text=auto eol=lf
+
+# Binární soubory
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.xlsx binary
