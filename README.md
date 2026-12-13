@@ -4,6 +4,8 @@ Osobní radar freelance poptávek: každou hodinu stáhne poptávky z legitimní
 modely je ohodnotí proti profilu („Můj AI stack“) a na silné kandidáty upozorní na Telegramu.
 Aplikace je za přihlášením (magic link, jediný vlastník, RLS na všech tabulkách).
 
+Produkce: <https://ai-gig-radar.vercel.app> · Actions: hodinový `radar.yml`, týdenní `backup.yml`.
+
 ```
 GitHub Actions (radar.yml, každou hodinu v :17)        Vercel (Next.js 16)
   pnpm radar:run --no-ai   sběr ze zapnutých zdrojů      /jobs, /jobs/[id], /import
