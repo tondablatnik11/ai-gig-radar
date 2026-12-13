@@ -18,6 +18,7 @@
     "db:push": "tsx scripts/db.ts push",
     "db:types": "tsx scripts/db.ts types && prettier --write packages/core/src/db/database.types.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "auth:link": "tsx scripts/auth-link.ts",
     "radar:run": "tsx scripts/radar-run.ts"
   },
   "dependencies": {

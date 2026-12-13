@@ -12,6 +12,7 @@
     "./db": "./src/db/index.ts",
     "./text": "./src/text.ts",
     "./url": "./src/url.ts",
+    "./auth-link": "./src/auth-link.ts",
     "./format": "./src/format.ts"
   },
   "dependencies": {

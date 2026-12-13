@@ -27,6 +27,21 @@ další migrace aplikuje jen tu novou.
 | URL Configuration → Redirect URLs | `http://localhost:3000/auth/confirm`                                                                            |
 | Emails → Magic Link               | odkaz v šabloně nahraďte tímto: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/jobs` |
 
+`/auth/confirm` přijme oba tvary odkazu:
+
+- **s vlastní šablonou** (`token_hash`): odkaz funguje i na jiném zařízení (např. e-mail otevřený v mobilu),
+- **s výchozí šablonou** (`{{ .ConfirmationURL }}` → `?code=`): odkaz funguje jen ve stejném
+  prohlížeči, ve kterém jste o něj na `/login` požádali (PKCE code verifier je v cookie).
+
+Při vývoji jde přihlašovací odkaz vydat i bez e-mailu (nepočítá se do limitu SMTP):
+
+```powershell
+pnpm auth:link
+```
+
+Skript vypíše do terminálu jednorázový odkaz pro `OWNER_EMAIL`. Funguje jen s lokální
+`APP_BASE_URL` a potřebuje `SUPABASE_SERVICE_ROLE_KEY`.
+
 Vestavěné SMTP Supabase posílá e-maily jen na adresy členů týmu projektu a jen několik za hodinu.
 `OWNER_EMAIL` proto musí být stejný e-mail, jakým jste přihlášení na supabase.com.
 

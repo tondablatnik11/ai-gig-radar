@@ -8,4 +8,5 @@ export * from "./profile";
 export * from "./schemas";
 export * from "./text";
 export * from "./url";
+export * from "./auth-link";
 export * from "./format";
