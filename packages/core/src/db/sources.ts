@@ -3,7 +3,7 @@ import type { Json, Tables } from "./database.types";
 
 export type SourceRow = Tables<"sources">;
 
-export const SOURCE_TYPES = ["mock", "rss", "reddit", "html", "email", "manual"] as const;
+export const SOURCE_TYPES = ["mock", "rss", "reddit", "html", "api", "email", "manual"] as const;
 export type SourceType = (typeof SOURCE_TYPES)[number];
 
 export const SOURCE_RUN_STATUSES = ["ok", "partial", "failed", "blocked"] as const;

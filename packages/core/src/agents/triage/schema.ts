@@ -41,6 +41,22 @@ export const TriageOutputSchema = z.object({
   deadline: z.string().max(100).nullable(),
   risk_signals: z.array(z.object({ code: z.enum(RISK_CODES), note: z.string().max(200) })).max(8),
   missing_info: z.array(z.string().max(200)).max(6),
+  strengths: z
+    .array(z.string().max(220))
+    .max(5)
+    .describe("Czech: concrete reasons why the job fits the freelancer"),
+  concerns: z
+    .array(z.string().max(220))
+    .max(5)
+    .describe("Czech: weak points, risks to quality or profitability"),
+  approach: z
+    .array(z.string().max(220))
+    .max(6)
+    .describe("Czech: delivery steps with the freelancer's tools"),
+  client_questions: z
+    .array(z.string().max(220))
+    .max(5)
+    .describe("Czech: questions to ask the client before bidding"),
   estimated_hours: z.object({
     min: z.number().min(0).max(2000),
     likely: z.number().min(0).max(2000),

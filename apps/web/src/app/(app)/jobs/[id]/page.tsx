@@ -8,8 +8,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AiAssessment } from "@/components/ai-assessment";
+import { Panel } from "@/components/panel";
+import { JobStatusSelect } from "@/components/job-controls";
 import { JobStatusBadge } from "@/components/job-badges";
-import { ScoreTrack } from "@/components/score";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireOwner } from "@/lib/auth";
 
@@ -29,23 +30,6 @@ function statusLabel(status: string | null): string {
 }
 
 /** Plocha detailu: nadpis panelu a obsah, bez stínu – struktura nese hranice. */
-function Panel({
-  title,
-  children,
-  className,
-}: {
-  title: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section className={`bg-card border-border rounded-xl border ${className ?? ""}`}>
-      <h2 className="border-border border-b px-5 py-3 text-sm font-semibold">{title}</h2>
-      <div className="p-5">{children}</div>
-    </section>
-  );
-}
-
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2">
@@ -94,20 +78,32 @@ async function JobDetail({ params }: { params: Params }) {
             ) : null}
           </div>
         </div>
-        {externalUrl ? (
-          <a
-            href={externalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="bg-signal text-signal-foreground hover:bg-signal/90 focus-visible:ring-signal/40 inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium outline-none focus-visible:ring-3"
-          >
-            Otevřít originál
-            <ExternalLink className="size-4" aria-hidden="true" />
-          </a>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-3">
+          <JobStatusSelect jobId={job.id} status={job.status} />
+          {externalUrl ? (
+            <a
+              href={externalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-signal text-signal-foreground hover:bg-signal/90 focus-visible:ring-signal/40 inline-flex h-9 items-center gap-2 rounded-lg px-3.5 text-sm font-medium outline-none focus-visible:ring-3"
+            >
+              Otevřít originál
+              <ExternalLink className="size-4" aria-hidden="true" />
+            </a>
+          ) : null}
+        </div>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <AiAssessment
+        jobId={job.id}
+        analysis={analysis}
+        prefilterReason={job.prefilter_reason}
+        analysisStatus={job.analysis_status}
+        finalScore={job.final_score}
+        triageScore={job.triage_score}
+      />
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Panel title="Zadání">
           <p className="max-w-[70ch] text-[15px] leading-relaxed whitespace-pre-wrap">
             {job.description || "Popis chybí."}
@@ -115,17 +111,6 @@ async function JobDetail({ params }: { params: Params }) {
         </Panel>
 
         <div className="flex flex-col gap-6">
-          <Panel title="Hodnocení">
-            <div className="flex flex-col gap-6">
-              <ScoreTrack finalScore={job.final_score} triageScore={job.triage_score} />
-              <AiAssessment
-                analysis={analysis}
-                prefilterReason={job.prefilter_reason}
-                analysisStatus={job.analysis_status}
-              />
-            </div>
-          </Panel>
-
           <Panel title="Údaje">
             <dl className="divide-border -my-2 divide-y">
               <Fact label="Rozpočet">

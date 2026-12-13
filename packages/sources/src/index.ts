@@ -1,3 +1,5 @@
+export * from "./adapters/api";
+export * from "./adapters/api/providers";
 export * from "./adapters/html";
 export * from "./adapters/html/webtrh";
 export * from "./http";

@@ -71,7 +71,7 @@ export async function proxy(request: NextRequest) {
 
   if (isAuthenticated && pathname === "/login") {
     const jobsUrl = request.nextUrl.clone();
-    jobsUrl.pathname = "/jobs";
+    jobsUrl.pathname = "/overview";
     jobsUrl.search = "";
     return withSessionState(NextResponse.redirect(jobsUrl), response);
   }

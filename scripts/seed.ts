@@ -1,7 +1,7 @@
 /**
  * Seed databáze (idempotentní – lze pouštět opakovaně):
  *   1. vlastník aplikace (auth uživatel podle OWNER_EMAIL + záznam v app_owner),
- *   2. zdroje "mock" a "manual",
+ *   2. zdroje (ruční import, webtrh, Freelancer, Himalayas, Algora),
  *   3. profil v1 z DEFAULT_PROFILE (jen pokud ještě žádný profil není).
  *
  *   pnpm db:seed
@@ -53,12 +53,6 @@ async function main(): Promise<void> {
   // 2) Zdroje
   const sources = await Promise.all([
     upsertSource(db, {
-      slug: "mock",
-      name: "Mock (vývojová data)",
-      type: "mock",
-      language: "mixed",
-    }),
-    upsertSource(db, {
       slug: "manual",
       name: "Ruční import / bookmarklet",
       type: "manual",
@@ -70,7 +64,52 @@ async function main(): Promise<void> {
       name: "Webtrh.cz – poptávky",
       type: "html",
       language: "cs",
-      config: { parser: "webtrh", listUrl: "https://webtrh.cz/poptavky/", maxDetails: 15 },
+      config: {
+        parser: "webtrh",
+        listUrl: "https://webtrh.cz/poptavky/",
+        listPages: 2,
+        maxDetails: 15,
+      },
+    }),
+    // Freelancer.com – veřejné API aktivních projektů (bez přihlášení), dotazy podle dovedností
+    upsertSource(db, {
+      slug: "freelancer",
+      name: "Freelancer.com",
+      type: "api",
+      language: "en",
+      config: {
+        provider: "freelancer",
+        queries: [
+          "ChatGPT",
+          "AI automation",
+          "copywriting",
+          "Czech",
+          "landing page",
+          "python script",
+          "Make Zapier",
+          "Power BI",
+          "data analysis",
+          "AI video",
+        ],
+        maxAgeHours: 48,
+        maxNew: 20,
+      },
+    }),
+    // Himalayas – veřejné API remote nabídek, jen Contractor
+    upsertSource(db, {
+      slug: "himalayas",
+      name: "Himalayas",
+      type: "api",
+      language: "en",
+      config: { provider: "himalayas", minIntervalHours: 3, maxAgeHours: 24 * 7, maxNew: 10 },
+    }),
+    // Algora – open-source bounty (GitHub Search API, label „💎 Bounty“)
+    upsertSource(db, {
+      slug: "algora",
+      name: "Algora bounty (GitHub)",
+      type: "api",
+      language: "en",
+      config: { provider: "algora", minIntervalHours: 2, maxAgeHours: 24 * 14, maxNew: 10 },
     }),
   ]);
   log.info({ sources: sources.map((s) => ({ slug: s.slug, enabled: s.enabled })) }, "Zdroje OK");

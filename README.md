@@ -8,7 +8,9 @@ Produkce: <https://ai-gig-radar.vercel.app> · Actions: hodinový `radar.yml`, t
 
 ```
 GitHub Actions (radar.yml, každou hodinu v :17)        Vercel (Next.js 16)
-  pnpm radar:run --no-ai   sběr ze zapnutých zdrojů      /jobs, /jobs/[id], /import
+  pnpm radar:run --no-ai   sběr ze zapnutých zdrojů      /overview, /jobs, /jobs/[id],
+                           webtrh, Freelancer,           /pipeline, /sources, /runs, /import
+                           Himalayas, Algora bounty
   pnpm pipeline:run        pre-filtr + AI triáž          „Spustit teď“ → workflow_dispatch
   pnpm notify:run          Telegram upozornění
                  └───────────────► Supabase ◄──────────────┘

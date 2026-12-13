@@ -13,13 +13,15 @@ import {
 
 // ---------------------------------------------------------------------------------------
 // Adaptér veřejných HTML výpisů (typ zdroje "html"). Konkrétní web určuje config.parser.
-// Šetrnost: 1 stránka výpisu za běh, detail jen u poptávek, které jsme ještě neviděli
+// Šetrnost: listPages stránek výpisu za běh (výchozí 1), detail jen u poptávek, které jsme ještě neviděli
 // (seznam viděných je v http_cache zdroje), max. maxDetails detailů za běh.
 // ---------------------------------------------------------------------------------------
 
 export const HtmlSourceConfigSchema = z.object({
   parser: z.enum(["webtrh"]),
   listUrl: z.url().default(`${WEBTRH_ORIGIN}/poptavky/`),
+  /** Kolik stránek výpisu projít (1. stránka podmíněně, další jen když se 1. změnila). */
+  listPages: z.number().int().min(1).max(5).default(1),
   maxDetails: z.number().int().min(0).max(50).default(15),
   minDelayMs: z.number().int().min(1000).default(3000),
 });
@@ -64,6 +66,18 @@ export function createHtmlAdapter(deps: HtmlAdapterDeps = {}): SourceAdapter<Htm
       if (list.length === 0) {
         // Prázdný výpis = nejspíš změna HTML struktury – ať to běh zahlásí, ne tiše přejde
         throw new Error("Výpis neobsahuje žádné poptávky – změnila se struktura stránky?");
+      }
+      for (let page = 2; page <= config.listPages; page += 1) {
+        try {
+          const next = await http.get(`${config.listUrl.replace(/\/?$/, "/")}strana/${page}/`);
+          const known = new Set(list.map((item) => item.slug));
+          list.push(...parseWebtrhListing(next.text).filter((item) => !known.has(item.slug)));
+        } catch (error) {
+          ctx.logger.warn(
+            { page, err: error instanceof Error ? error.message : String(error) },
+            "Další stránku výpisu se nepodařilo stáhnout",
+          );
+        }
       }
       const seenSet = new Set(seen);
       const fresh = list.filter((item) => !seenSet.has(item.slug));

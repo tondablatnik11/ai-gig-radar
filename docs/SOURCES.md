@@ -25,15 +25,25 @@ Před implementací každého adaptéru ve fázi 4 ověřit aktuální ToS a `ro
 | webtrh.cz      | **zapojeno**   | `robots.txt` zakazuje jen `/wp-admin/`; RSS i WP REST API jsou vypnuté → adaptér `html` (parser `webtrh`) nad `/poptavky/`   |
 | reddit.com     | **nezapojeno** | `robots.txt`: `User-agent: * / Disallow: /`; `/r/forhire/new/.rss` vrací 404, druhý feed 429 → v souladu s pravidly nelze    |
 | useme.com      | **nezapojeno** | `robots.txt` zakazuje `/cs/` a další jazykové verze, `crawl-delay: 10`; povolené `/en/` a `/pl/` – ověřit ToS a výpis zvlášť |
-| freelancer.com | čeká           | vyžaduje registraci OAuth aplikace (rozhodnutí uživatele)                                                                    |
-| opire.dev      | čeká           | `robots.txt` povoluje vše; adaptér zatím není                                                                                |
-| algora.io      | čeká           | `robots.txt` neodpověděl (timeout) – zkusit znovu, případně jen přes GitHub API                                              |
+| freelancer.com | **zapojeno**   | veřejné endpointy `/api/projects/0.1/projects/active/` fungují bez OAuth (čtení); `robots.txt` `/api` nezakazuje             |
+| himalayas.app  | **zapojeno**   | veřejné JSON API `/jobs/api`; bereme jen `employmentType = Contractor`                                                       |
+| algora.io      | **zapojeno**   | přes GitHub Search API (issues s odkazem na algora.io a slovem bounty); vlastní web neodpovídal                              |
+| remotive.com   | **nezapojeno** | API existuje, ale `robots.txt` zakazuje `/api/*` → v souladu s pravidly nelze                                                |
+| remoteok.com   | **nezapojeno** | API bez rozlišení contract/freelance, jen plné úvazky                                                                        |
+| opire.dev      | čeká           | `robots.txt` povoluje vše; veřejné API zatím nenalezeno                                                                      |
 
 **Šetrnost webtrh adaptéru:** identifikovatelný User-Agent, `robots.txt` se kontroluje před každým požadavkem
 (respektuje i `crawl-delay`), min. 3 s mezi požadavky na doménu, 1 stránka výpisu za běh, detail jen u
 dosud neviděných poptávek (max. 15 za běh, seznam viděných v `sources.http_cache.seen`), podmíněné
 požadavky ETag/Last-Modified, při 429/5xx nejvýš 2 opakování podle `Retry-After`, 403 se nikdy neobchází.
 Běžný hodinový běh = 2 požadavky (robots + výpis) + detaily nových poptávek.
+
+**Adaptér `api` (14. 12. 2026):** typ zdroje `api`, portál určuje `config.provider`
+(`freelancer` | `himalayas` | `algora`). Freelancer: jeden dotaz na každý výraz z `config.queries`
+(dovednosti profilu), 30 výsledků, min. 3 s mezi dotazy. Společně pro všechny: poptávky starší než
+`maxAgeHours` se přeskočí, za běh nejvýš `maxNew` nových (nejnovější napřed, zbytek příště),
+viděná ID v `sources.http_cache.seen`, `minIntervalHours` zředí dotazy u portálů, které o to žádají.
+Webtrh nově prochází 2 stránky výpisu (`listPages`).
 
 Pro portály bez legitimního strojového kanálu je **bookmarklet** na stránce `/import`.
 

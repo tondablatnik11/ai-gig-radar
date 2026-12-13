@@ -34,9 +34,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-full flex-1 flex-col lg:flex-row">
       <aside className="bg-sidebar text-sidebar-foreground flex shrink-0 flex-col gap-5 p-4 lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:overflow-y-auto">
-        <div className="flex items-center justify-between gap-4 lg:flex-col lg:items-stretch lg:gap-6">
+        <div className="flex flex-col gap-4 lg:gap-6">
           <Link
-            href="/jobs"
+            href="/overview"
             className="focus-visible:ring-sidebar-ring/60 flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-3"
           >
             <RadarGlyph className="text-sidebar-foreground" />
