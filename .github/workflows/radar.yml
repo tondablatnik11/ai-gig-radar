@@ -1,6 +1,6 @@
 name: Radar
 
-# Hodinový sběr poptávek ze zapnutých zdrojů + AI triáž nových poptávek.
+# Hodinový sběr poptávek ze zapnutých zdrojů + AI triáž nových poptávek + Telegram upozornění.
 # Minuta 17 (ne :00) – mimo špičku, kdy GitHub cron nejvíc zpožďuje.
 on:
   schedule:
@@ -87,4 +87,17 @@ jobs:
           NVIDIA_KIMI_API_KEY: ${{ secrets.NVIDIA_KIMI_API_KEY }}
           NVIDIA_MISTRAL_API_KEY: ${{ secrets.NVIDIA_MISTRAL_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: pnpm pipeline:run --trigger="$TRIGGER" --limit=40
+      - name: Telegram upozornění
+        if: ${{ !cancelled() }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          APP_BASE_URL: ${{ vars.APP_BASE_URL }}
+          NOTIFY_THRESHOLD: ${{ vars.NOTIFY_THRESHOLD }}
+        run: pnpm notify:run

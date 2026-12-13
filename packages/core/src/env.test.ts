@@ -24,6 +24,18 @@ describe("parseEnv", () => {
     expect(env.LOG_LEVEL).toBe("info");
   });
 
+  it("nenastavené proměnné z CI (prázdný řetězec) nedají práh 0", () => {
+    const env = parseEnv(ServerEnvSchema, {
+      ...base,
+      NOTIFY_THRESHOLD: "",
+      APP_BASE_URL: "",
+      TELEGRAM_BOT_TOKEN: "",
+    });
+    expect(env.NOTIFY_THRESHOLD).toBe(95);
+    expect(env.APP_BASE_URL).toBe("http://localhost:3000");
+    expect(env.TELEGRAM_BOT_TOKEN).toBeUndefined();
+  });
+
   it("odmítne práh mimo 0–100", () => {
     expect(() => parseEnv(ServerEnvSchema, { ...base, NOTIFY_THRESHOLD: "140" })).toThrow(EnvError);
   });

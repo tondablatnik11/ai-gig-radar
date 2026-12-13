@@ -22,6 +22,7 @@ import {
 import { ServerEnvSchema, parseEnv } from "@gig-radar/core/env";
 import { createLlmRuntime, getAgentConfig } from "@gig-radar/core/llm";
 import { createLogger } from "@gig-radar/core/logger";
+import { notifyBudgetStop, sendTelegramMessage } from "@gig-radar/core/notify";
 import { runTriage } from "@gig-radar/core/pipeline";
 import { TRIAGE_AGENT } from "@gig-radar/core/agents";
 import { loadLocalEnv } from "./lib/local-env";
@@ -125,6 +126,20 @@ async function main(): Promise<number> {
       zastaveno: summary.stoppedReason ?? "-",
     });
     if (Object.keys(summary.routes).length > 0) console.table(summary.routes);
+
+    // Denní limit vyčerpán → jednou denně upozornit (sekce B zadání)
+    if (summary.stoppedReason === "llm_budget" && env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+      const telegram = { token: env.TELEGRAM_BOT_TOKEN, chatId: env.TELEGRAM_CHAT_ID };
+      const usage = await loadTodayLlmUsage(db);
+      const outcome = await notifyBudgetStop(db, (html) => sendTelegramMessage(telegram, html), {
+        now: new Date(),
+        requests: usage.requests,
+        costUsd: usage.costUsd,
+        limitRequests: env.DAILY_LLM_REQUEST_BUDGET,
+        limitUsd: env.DAILY_LLM_BUDGET_USD,
+      });
+      log.warn({ outcome }, "Denní limit LLM vyčerpán");
+    }
     return 0;
   } catch (error) {
     await finishRun(db, runId, {

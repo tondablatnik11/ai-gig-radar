@@ -21,7 +21,9 @@
     "./eval": "./src/eval/index.ts",
     "./import": "./src/import.ts",
     "./import-protocol": "./src/import-protocol.ts",
-    "./github": "./src/github.ts"
+    "./github": "./src/github.ts",
+    "./notify": "./src/notify/index.ts",
+    "./backup": "./src/backup.ts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.139",

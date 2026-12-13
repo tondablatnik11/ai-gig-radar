@@ -24,9 +24,6 @@ export type PublicEnv = z.infer<typeof PublicEnvSchema>;
 // Serverové proměnné (Vercel server, GitHub Actions, lokální CLI) – NIKDY do klienta
 // ---------------------------------------------------------------------------------------
 
-/** Prázdný řetězec z .env bereme jako nevyplněnou hodnotu. */
-const emptyToUndefined = (value: unknown) => (value === "" ? undefined : value);
-
 export const ServerEnvSchema = PublicEnvSchema.extend({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
   APP_BASE_URL: z.url().default("http://localhost:3000"),
@@ -41,16 +38,22 @@ export const ServerEnvSchema = PublicEnvSchema.extend({
   /** Časový rozpočet AI pipeline v jednom běhu (GitHub Actions job). */
   PIPELINE_TIME_BUDGET_SEC: z.coerce.number().int().min(10).max(3600).default(360),
   /** Fine-grained PAT (Actions: write, jen toto repo) pro tlačítko „Spustit teď“. */
-  GITHUB_DISPATCH_TOKEN: z.preprocess(emptyToUndefined, z.string().min(20).optional()),
+  GITHUB_DISPATCH_TOKEN: z.string().min(20).optional(),
   /** owner/repo, kde běží workflow radar.yml. */
-  GITHUB_REPOSITORY: z.preprocess(
-    emptyToUndefined,
-    z
-      .string()
-      .regex(/^[\w.-]+\/[\w.-]+$/, "GITHUB_REPOSITORY musí být owner/repo")
-      .optional(),
-  ),
+  GITHUB_REPOSITORY: z
+    .string()
+    .regex(/^[\w.-]+\/[\w.-]+$/, "GITHUB_REPOSITORY musí být owner/repo")
+    .optional(),
   GITHUB_DISPATCH_REF: z.string().default("main"),
+  /** Telegram bot (od @BotFather) a chat, kam chodí upozornění; bez nich se nic neposílá. */
+  TELEGRAM_BOT_TOKEN: z
+    .string()
+    .regex(/^\d+:[\w-]{20,}$/, "TELEGRAM_BOT_TOKEN má tvar 123456:ABC…")
+    .optional(),
+  TELEGRAM_CHAT_ID: z
+    .string()
+    .regex(/^-?\d+$/, "TELEGRAM_CHAT_ID je číslo")
+    .optional(),
 });
 export type ServerEnv = z.infer<typeof ServerEnvSchema>;
 
