@@ -136,11 +136,31 @@ export class PoliteHttpClient {
   }
 
   private async raw(url: string, headers: Record<string, string>): Promise<Response> {
-    return this.fetchImpl(url, {
-      headers: { "user-agent": this.userAgent, ...headers },
-      redirect: "follow",
-      signal: AbortSignal.timeout(this.timeoutMs),
-    });
+    if (!headers.cookie) {
+      return this.fetchImpl(url, {
+        headers: { "user-agent": this.userAgent, ...headers },
+        redirect: "follow",
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    }
+    // S cookie přesměrování ručně a jen v rámci stejného originu – cookie nesmí odejít jinam
+    const origin = new URL(url).origin;
+    let current = url;
+    for (let hop = 0; hop <= 3; hop += 1) {
+      const response = await this.fetchImpl(current, {
+        headers: { "user-agent": this.userAgent, ...headers },
+        redirect: "manual",
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+      const location = response.headers.get("location");
+      if (response.status < 300 || response.status >= 400 || !location) return response;
+      const next = new URL(location, current);
+      if (next.origin !== origin) {
+        throw new Error(`Přesměrování mimo ${origin} – požadavek s cookie se nedokončí`);
+      }
+      current = next.toString();
+    }
+    throw new Error("Příliš mnoho přesměrování");
   }
 
   private robotsFor(origin: string): Promise<RobotsRules> {
@@ -172,7 +192,13 @@ export class PoliteHttpClient {
   /** GET s kontrolou robots.txt, odstupem, podmíněnými hlavičkami a omezeným opakováním. */
   async get(
     url: string,
-    options: { etag?: string | null; lastModified?: string | null; accept?: string } = {},
+    options: {
+      etag?: string | null;
+      lastModified?: string | null;
+      accept?: string;
+      /** Hlavička Cookie (přihlášení uživatele); posílá se jen na origin z `url`. */
+      cookie?: string | null;
+    } = {},
   ): Promise<HttpResponse> {
     const target = new URL(url);
     const robots = await this.robotsFor(target.origin);
@@ -185,6 +211,7 @@ export class PoliteHttpClient {
     };
     if (options.etag) headers["if-none-match"] = options.etag;
     if (options.lastModified) headers["if-modified-since"] = options.lastModified;
+    if (options.cookie) headers.cookie = options.cookie;
 
     for (let attempt = 0; ; attempt += 1) {
       await this.throttle(target.origin, delay);

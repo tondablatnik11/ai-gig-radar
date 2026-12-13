@@ -97,6 +97,7 @@ export async function runTriage(
         description: job.description,
         postedAt: job.posted_at,
         duplicateOf: job.duplicate_of,
+        locked: job.locked === true,
       },
       deps.profile.data,
       { maxAgeDays: options.maxJobAgeDays, now: now() },

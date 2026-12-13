@@ -7,6 +7,7 @@ import { stripDiacritics } from "../text";
 
 export const PREFILTER_CODES = [
   "duplicate",
+  "locked",
   "empty_description",
   "too_old",
   "excluded_keyword",
@@ -18,6 +19,8 @@ export interface PrefilterInput {
   description: string;
   postedAt: string | null;
   duplicateOf: number | null;
+  /** Portál popis zamkl (např. webtrh jen pro Premium) – není co hodnotit. */
+  locked?: boolean;
 }
 
 export type PrefilterResult = { pass: true } | { pass: false; code: PrefilterCode; reason: string };
@@ -47,6 +50,13 @@ export function prefilterJob(
 ): PrefilterResult {
   if (job.duplicateOf !== null) {
     return { pass: false, code: "duplicate", reason: `Duplicita poptávky #${job.duplicateOf}` };
+  }
+  if (job.locked) {
+    return {
+      pass: false,
+      code: "locked",
+      reason: "Popis je jen pro Premium členy – radar ho stáhne po nastavení WEBTRH_COOKIE",
+    };
   }
   if (job.description.trim().length < MIN_DESCRIPTION_CHARS) {
     return { pass: false, code: "empty_description", reason: "Prázdný nebo příliš krátký popis" };

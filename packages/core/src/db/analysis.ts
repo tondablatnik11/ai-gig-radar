@@ -41,7 +41,7 @@ export type QueuedJob = Pick<
   | "posted_at"
   | "duplicate_of"
   | "analysis_attempts"
->;
+> & { locked: Json | null };
 
 /** Pending zakázky, u kterých už uplynul backoff; nejstarší první. */
 export async function listJobsForAnalysis(
@@ -51,7 +51,7 @@ export async function listJobsForAnalysis(
   let query = db
     .from("jobs")
     .select(
-      "id, title, description, budget_min, budget_max, currency, budget_type, language, posted_at, duplicate_of, analysis_attempts",
+      "id, title, description, budget_min, budget_max, currency, budget_type, language, posted_at, duplicate_of, analysis_attempts, locked:raw->locked",
     )
     .eq("analysis_status", "pending")
     .or(`next_retry_at.is.null,next_retry_at.lte.${new Date(options.now).toISOString()}`)

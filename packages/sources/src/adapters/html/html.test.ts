@@ -14,6 +14,7 @@ import {
   parseWebtrhDetail,
   parseWebtrhListing,
 } from "./webtrh";
+import { readWebtrhCookie } from "./index";
 
 // Syntetické fixtures se strukturou webtrh.cz (ne kopie reálných poptávek – repo je veřejné).
 const box = (
@@ -45,6 +46,11 @@ const DETAIL = `<html><head><script type="application/ld+json">{"@graph":[{"@typ
 </div>
 <article> Dobrý den,<div class="padding-5-0"></div>potřebujeme přeložit produktový katalog (20 stran) do angličtiny.<br>Termín 14 dní. <script>alert(1)</script></article>
 </body></html>`;
+
+const LOCKED_DETAIL = DETAIL.replace(
+  /<article>[\s\S]*<\/article>/,
+  "<article> Tato poptávka je dostupná v Premium nebo VIP členství. <a>Změnit členství</a></article>",
+);
 
 describe("robots.txt", () => {
   it("Disallow: / zakáže vše, Allow s delší cestou vyhraje", () => {
@@ -270,5 +276,166 @@ describe("HTML adaptér (webtrh)", () => {
       createClient: fakeClient({ "https://webtrh.cz/poptavky/": "<html></html>" }, []),
     });
     await expect(empty.fetch(ctx)).rejects.toThrow("struktura");
+  });
+});
+
+describe("PoliteHttpClient s cookie", () => {
+  const ok = () => new Response("ok");
+  it("cookie jde jen na původní origin; přesměrování jinam se nedokončí", async () => {
+    const calls: Array<{
+      url: string;
+      cookie: string | undefined;
+      redirect?: RequestInit["redirect"];
+    }> = [];
+    const routes: Record<string, () => Response> = {
+      "https://w.test/robots.txt": () => new Response(""),
+      "https://w.test/a": () => new Response(null, { status: 302, headers: { location: "/b" } }),
+      "https://w.test/b": ok,
+      "https://w.test/c": () =>
+        new Response(null, { status: 302, headers: { location: "https://evil.test/x" } }),
+    };
+    const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      calls.push({ url, cookie: headers.cookie, redirect: init?.redirect });
+      const route = routes[url];
+      if (!route) throw new Error(`Nečekaný požadavek ${url}`);
+      return route();
+    }) as typeof fetch;
+    const client = new PoliteHttpClient({ fetchImpl, sleep: async () => {} });
+
+    const response = await client.get("https://w.test/a", { cookie: "sid=1" });
+    expect(response.text).toBe("ok");
+    expect(calls.find((call) => call.url === "https://w.test/robots.txt")?.cookie).toBeUndefined();
+    expect(calls.filter((call) => call.url !== "https://w.test/robots.txt")).toEqual([
+      { url: "https://w.test/a", cookie: "sid=1", redirect: "manual" },
+      { url: "https://w.test/b", cookie: "sid=1", redirect: "manual" },
+    ]);
+
+    await expect(client.get("https://w.test/c", { cookie: "sid=1" })).rejects.toThrow("mimo");
+    expect(calls.some((call) => call.url.startsWith("https://evil.test"))).toBe(false);
+  });
+
+  it("cookie z env: bez prefixu, odmítne zalomení řádku", () => {
+    expect(readWebtrhCookie({ WEBTRH_COOKIE: " Cookie: a=1; b=2 " })).toBe("a=1; b=2");
+    expect(readWebtrhCookie({ WEBTRH_COOKIE: "a=1\r\nX-Evil: 1" })).toBeNull();
+    expect(readWebtrhCookie({})).toBeNull();
+  });
+});
+
+describe("webtrh Premium", () => {
+  const logger = createLogger("test", { level: "silent" });
+  const now = new Date("2026-12-13T12:00:00Z");
+  const LOCKED_URL = "https://webtrh.cz/poptavka/preklad-katalogu-do-anglictiny/";
+
+  it("zamčený detail: prázdný popis, příznak locked", () => {
+    const detail = parseWebtrhDetail(LOCKED_DETAIL);
+    expect(detail.locked).toBe(true);
+    expect(detail.description).toBe("");
+    expect(parseWebtrhDetail(DETAIL).locked).toBe(false);
+  });
+
+  it("bez cookie: zamčená poptávka se uloží jako locked a zapamatuje", async () => {
+    const adapter = createHtmlAdapter({
+      getCookie: () => null,
+      createClient: () => ({
+        get: async (url: string) => ({
+          status: 200,
+          url,
+          text: url.endsWith("/poptavky/") ? LISTING : LOCKED_DETAIL,
+          etag: null,
+          lastModified: null,
+          notModified: false,
+        }),
+      }),
+    });
+    const result = await adapter.fetch({
+      source: {
+        slug: "webtrh",
+        config: { parser: "webtrh" },
+        httpCache: { seen: ["logo-pro-kavarnu"] },
+      },
+      logger,
+      now,
+    });
+    expect(result.httpCache?.locked).toEqual(["preklad-katalogu-do-anglictiny"]);
+    expect(result.httpCache?.premium).toBe("off");
+    const job = NormalizedJobSchema.parse(adapter.normalize(result.items[0]!, { now }));
+    expect(job.description).toBe("");
+    expect(job.raw).toMatchObject({ locked: true });
+  });
+
+  it("s cookie: dříve zamčenou poptávku stáhne znovu přihlášeně", async () => {
+    const requests: Array<{ url: string; cookie: string | null | undefined }> = [];
+    const adapter = createHtmlAdapter({
+      getCookie: () => "sid=abc",
+      createClient: () => ({
+        get: async (url: string, options?: { cookie?: string | null }) => {
+          requests.push({ url, cookie: options?.cookie });
+          return {
+            status: 200,
+            url,
+            text: url.endsWith("/poptavky/") ? LISTING : DETAIL,
+            etag: null,
+            lastModified: null,
+            notModified: false,
+          };
+        },
+      }),
+    });
+    const result = await adapter.fetch({
+      source: {
+        slug: "webtrh",
+        config: { parser: "webtrh" },
+        httpCache: {
+          seen: ["logo-pro-kavarnu", "preklad-katalogu-do-anglictiny"],
+          locked: ["preklad-katalogu-do-anglictiny"],
+        },
+      },
+      logger,
+      now,
+    });
+    expect(requests).toEqual([
+      { url: "https://webtrh.cz/poptavky/", cookie: undefined },
+      { url: LOCKED_URL, cookie: "sid=abc" },
+    ]);
+    expect(result.items).toHaveLength(1);
+    expect(result.httpCache).toMatchObject({ locked: [], premium: "ok" });
+    expect(
+      NormalizedJobSchema.parse(adapter.normalize(result.items[0]!, { now })).description,
+    ).toContain("katalog");
+  });
+
+  it("s cookie, ale pořád zamčeno: přihlášení vypršelo, nic nového se neuloží", async () => {
+    const adapter = createHtmlAdapter({
+      getCookie: () => "sid=old",
+      createClient: () => ({
+        get: async (url: string) => ({
+          status: 200,
+          url,
+          text: url.endsWith("/poptavky/") ? LISTING : LOCKED_DETAIL,
+          etag: null,
+          lastModified: null,
+          notModified: false,
+        }),
+      }),
+    });
+    const result = await adapter.fetch({
+      source: {
+        slug: "webtrh",
+        config: { parser: "webtrh" },
+        httpCache: {
+          seen: ["logo-pro-kavarnu", "preklad-katalogu-do-anglictiny"],
+          locked: ["preklad-katalogu-do-anglictiny"],
+        },
+      },
+      logger,
+      now,
+    });
+    expect(result.items).toHaveLength(0);
+    expect(result.httpCache).toMatchObject({
+      locked: ["preklad-katalogu-do-anglictiny"],
+      premium: "expired",
+    });
   });
 });

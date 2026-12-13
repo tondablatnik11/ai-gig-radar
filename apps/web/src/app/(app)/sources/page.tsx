@@ -58,6 +58,37 @@ function StatusIcon({ status }: { status: string | null }) {
   );
 }
 
+/** Stav Premium přihlášení webtrhu z http_cache zdroje. */
+function PremiumNote({ cache }: { cache: unknown }) {
+  const record =
+    cache && typeof cache === "object" && !Array.isArray(cache)
+      ? (cache as Record<string, unknown>)
+      : {};
+  const locked = Array.isArray(record.locked) ? record.locked.length : 0;
+  const state = typeof record.premium === "string" ? record.premium : "off";
+  if (state === "ok") {
+    return (
+      <p className="text-score-strong mt-2 text-xs font-medium">
+        Premium přihlášení funguje{locked > 0 ? `, ${locked} zamčených čeká na stažení` : ""}.
+      </p>
+    );
+  }
+  if (state === "expired") {
+    return (
+      <p className="text-score-bad bg-score-bad/8 mt-2 max-w-md rounded-md px-2 py-1 text-xs">
+        Přihlášení k Premium vypršelo, {locked} poptávek zůstává zamčených. Obnovte secret
+        WEBTRH_COOKIE na GitHubu.
+      </p>
+    );
+  }
+  return (
+    <p className="text-score-mid mt-2 max-w-md text-xs">
+      Premium není nastavené{locked > 0 ? `: ${locked} poptávek má zamčený popis` : ""}. Popis
+      stáhne radar po uložení secretu WEBTRH_COOKIE.
+    </p>
+  );
+}
+
 async function SourcesTable() {
   const { db } = await requireOwner();
   const { DISPLAY_THRESHOLD } = getServerEnv();
@@ -96,6 +127,7 @@ async function SourcesTable() {
                     {DESCRIPTIONS[source.slug]}
                   </div>
                 ) : null}
+                {source.slug === "webtrh" ? <PremiumNote cache={source.http_cache} /> : null}
                 {source.last_status === "failed" && source.last_error ? (
                   <p className="text-score-bad bg-score-bad/8 mt-2 max-w-md rounded-md px-2 py-1 text-xs break-words">
                     {source.last_error.slice(0, 240)}

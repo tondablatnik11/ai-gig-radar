@@ -184,7 +184,8 @@ export function AiAssessment({
   finalScore: number | null;
   triageScore: number | null;
 }) {
-  if (!analysis) {
+  // Pre-filtrovaná poptávka (např. zamčený popis) nemá platné hodnocení, i když starší existuje
+  if (!analysis || analysisStatus === "prefiltered") {
     const description =
       analysisStatus === "prefiltered"
         ? `Vyřazeno pre-filtrem: ${prefilterReason ?? "bez důvodu"}.`

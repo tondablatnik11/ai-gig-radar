@@ -24,6 +24,12 @@ describe("prefilterJob", () => {
       code: "duplicate",
     });
   });
+  it("zamčený popis (Premium) se neposílá do AI", () => {
+    expect(prefilterJob(job({ locked: true }), DEFAULT_PROFILE, opts)).toMatchObject({
+      pass: false,
+      code: "locked",
+    });
+  });
   it("prázdný popis", () => {
     expect(
       prefilterJob(job({ description: "  viz příloha " }), DEFAULT_PROFILE, opts),

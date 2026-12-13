@@ -25,6 +25,8 @@ export interface WebtrhDetail {
   deadline: string | null;
   interested: number | null;
   postId: string | null;
+  /** Popis je jen pro členy Premium/VIP (bez přihlášení stránka ukáže jen upozornění). */
+  locked: boolean;
 }
 
 export interface ParsedBudget {
@@ -71,6 +73,18 @@ function fieldValue(html: string, label: string): string | null {
   return block ? htmlToText(block).replace(/\s*\|\s*/g, " | ") : null;
 }
 
+/** Upozornění, které webtrh zobrazí místo popisu poptávky pro Premium/VIP. */
+const LOCKED_PATTERN = /dostupná v Premium nebo VIP členství/i;
+
+export function isWebtrhLocked(text: string): boolean {
+  return LOCKED_PATTERN.test(text);
+}
+
+/** URL detailu poptávky podle slugu. */
+export function webtrhDetailUrl(slug: string): string {
+  return `${WEBTRH_ORIGIN}/poptavka/${slug}/`;
+}
+
 export function parseWebtrhDetail(html: string): WebtrhDetail {
   const titleHtml = innerOf(html, /<h1[^>]*>/, "</h1>");
   const article = innerOf(html, /<article[^>]*>/, "</article>");
@@ -79,15 +93,19 @@ export function parseWebtrhDetail(html: string): WebtrhDetail {
   const interested = /<b>(\d+)<\/b>\s*zájemc/.exec(html)?.[1];
   const postId = /reagovat\/\?pid=(\d+)/.exec(html)?.[1] ?? null;
   const subcategories = fieldValue(html, "Podkategorie");
+  const text = article ? htmlToText(article) : "";
+  const locked = isWebtrhLocked(text);
   return {
     title: titleHtml ? htmlToText(titleHtml) : null,
-    description: article ? htmlToText(article) : "",
+    // Zamčený popis neukládáme – upozornění by AI hodnotila jako zadání
+    description: locked ? "" : text,
     postedAt: posted && !Number.isNaN(Date.parse(posted)) ? new Date(posted).toISOString() : null,
     budgetText: fieldValue(html, "Rozpočet"),
     subcategories: subcategories ? subcategories.split(" | ").filter(Boolean) : [],
     deadline: deadline ? decodeEntities(deadline).trim() : null,
     interested: interested ? Number(interested) : null,
     postId,
+    locked,
   };
 }
 

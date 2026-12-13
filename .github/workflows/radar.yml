@@ -66,6 +66,8 @@ jobs:
           NVIDIA_KIMI_API_KEY: ${{ secrets.NVIDIA_KIMI_API_KEY }}
           NVIDIA_MISTRAL_API_KEY: ${{ secrets.NVIDIA_MISTRAL_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # Cookie přihlášeného Premium účtu na webtrh.cz (volitelné; posílá se jen na webtrh.cz)
+          WEBTRH_COOKIE: ${{ secrets.WEBTRH_COOKIE }}
         run: |
           if [ -n "$SOURCE" ]; then
             pnpm radar:run --no-ai --trigger="$TRIGGER" --source="$SOURCE"
