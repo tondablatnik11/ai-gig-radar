@@ -253,12 +253,16 @@ async function fetchPortal(
   const known = new Set<string>();
   let pages = 0;
   let failed = 0;
+  /** Popis poslední stažené stránky pro hlášení chyby (název, velikost). */
+  let lastPage = "";
   for (const listUrl of listUrls) {
     for (let page = 1; page <= config.listPages; page += 1) {
       pages += 1;
       try {
         const response = await http.get(site.pageUrl(listUrl, page));
         const items = site.parseListing(response.text);
+        const title = /<title[^>]*>([^<]{0,80})/i.exec(response.text)?.[1]?.trim() ?? "bez názvu";
+        lastPage = `HTTP ${response.status}, ${response.text.length} B, „${title}“`;
         for (const item of items) {
           if (known.has(item.id)) continue;
           known.add(item.id);
@@ -279,7 +283,7 @@ async function fetchPortal(
     throw new Error(
       failed === pages
         ? "Výpis poptávek se nepodařilo stáhnout"
-        : "Výpis neobsahuje žádné poptávky – změnila se struktura stránky?",
+        : `Výpis neobsahuje žádné poptávky (${lastPage}) – změnila se struktura stránky, nebo portál blokuje přístup?`,
     );
   }
 
