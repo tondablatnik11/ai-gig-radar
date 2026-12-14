@@ -11,12 +11,15 @@ export const OVERPASS_ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://lz4.overpass-api.de/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
 ];
 
 /** Offset, kterým Overpass převádí ID relace na ID oblasti. */
 const AREA_OFFSET = 3_600_000_000;
 const REQUEST_TIMEOUT_MS = 200_000;
 const SAME_PLACE_METERS = 60;
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 interface MinimalLogger {
   info: (obj: object, msg?: string) => void;
@@ -27,6 +30,10 @@ export interface OverpassDeps {
   fetch?: typeof fetch;
   endpoints?: string[];
   logger: MinimalLogger;
+  /** Kolik kol přes všechny servery (výchozí 2) a pauza mezi koly (výchozí 45 s). */
+  rounds?: number;
+  retryDelayMs?: number;
+  sleep?: (ms: number) => Promise<void>;
 }
 
 interface OverpassElement {
@@ -85,7 +92,29 @@ export function buildBusinessQuery(relationId: string): string {
 export async function queryOverpass(query: string, deps: OverpassDeps): Promise<unknown> {
   const fetchFn = deps.fetch ?? fetch;
   const endpoints = deps.endpoints ?? OVERPASS_ENDPOINTS;
+  const rounds = deps.rounds ?? 2;
+  const sleep = deps.sleep ?? defaultSleep;
   const problems: string[] = [];
+  for (let round = 0; round < rounds; round += 1) {
+    if (round > 0) {
+      deps.logger.warn({ round: round + 1 }, "Overpass: další kolo pokusů po pauze");
+      await sleep(deps.retryDelayMs ?? 45_000);
+    }
+    const result = await tryEndpoints(query, endpoints, fetchFn, deps.logger, problems);
+    if (result.ok) return result.json;
+  }
+  throw new Error(
+    `Overpass: všechny servery selhaly (${problems.slice(-endpoints.length).join("; ")})`,
+  );
+}
+
+async function tryEndpoints(
+  query: string,
+  endpoints: string[],
+  fetchFn: typeof fetch,
+  logger: MinimalLogger,
+  problems: string[],
+): Promise<{ ok: true; json: unknown } | { ok: false }> {
   for (const endpoint of endpoints) {
     const host = new URL(endpoint).host;
     try {
@@ -111,14 +140,14 @@ export async function queryOverpass(query: string, deps: OverpassDeps): Promise<
       if (typeof remark === "string" && /error/i.test(remark)) {
         throw new Error(`chyba serveru: ${remark.slice(0, 120)}`);
       }
-      return json;
+      return { ok: true, json };
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       problems.push(`${host}: ${reason}`);
-      deps.logger.warn({ host, reason }, "Overpass server selhal, zkouším další");
+      logger.warn({ host, reason }, "Overpass server selhal, zkouším další");
     }
   }
-  throw new Error(`Overpass: všechny servery selhaly (${problems.join("; ")})`);
+  return { ok: false };
 }
 
 function elementsOf(json: unknown): OverpassElement[] {
@@ -203,6 +232,8 @@ function parseUrl(value: string): URL | null {
   try {
     const url = new URL(withScheme);
     if (!["http:", "https:"].includes(url.protocol) || !url.hostname.includes(".")) return null;
+    // Odkaz s přihlašovacími údaji (user:heslo@) nikdy neukládáme
+    if (url.username || url.password) return null;
     return url;
   } catch {
     return null;
@@ -269,7 +300,7 @@ export function parseOverpass(json: unknown, ctx: ParseContext): BusinessCandida
     if (rawWebsite) {
       const url = parseUrl(rawWebsite);
       const network = url ? socialOf(url) : null;
-      if (url && network) socials[network] = rawWebsite.trim();
+      if (url && network) socials[network] = url.toString();
       else if (url) website = url.toString();
     }
     for (const network of Object.keys(SOCIAL_HOSTS) as SocialNetwork[]) {
@@ -365,8 +396,6 @@ export interface CollectResult {
   /** Kolik obvodů se načetlo, pokud se seznam stahoval znovu (jinak 0) */
   districtsListed: number;
 }
-
-const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * Zpracuje až `maxDistricts` obvodů kraje. Prázdný kurzor = začít znovu od seznamu obvodů.

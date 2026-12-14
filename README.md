@@ -46,6 +46,19 @@ pnpm dev                     # http://localhost:3000
 Kontroly před každým commitem: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 (+ `pnpm test:db` proti Supabase).
 
+## Hledání klientů
+
+Záložka **Klienti** hledá místní podniky (obchody, restaurace, ubytování, služby), kterým by
+pomohl nový nebo lepší web či sociální sítě. Postupuje po krajích. Výchozí zapnuté kraje jsou Karlovarský a Plzeňský,
+další se zapínají v UI.
+
+- **Sběr:** `pnpm prospects:run --step=collect`. Data jsou z OpenStreetMap (© přispěvatelé OpenStreetMap,
+  licence ODbL) přes Overpass API. Za běh se zpracují 3 obvody ORP. Neúspěšný obvod doběhne
+  příště a hotový kraj se sbírá znovu po 30 dnech. Řetězce se vynechávají (`config/chains.json`).
+- **Plán:** workflow `.github/workflows/prospects.yml` běží každé 3 hodiny a lze ho spustit i ručně
+  (kroky `collect | audit | ai`, volitelně kraj).
+- **Oslovení:** aplikace nic neodesílá. Připraví podklady a zprávu, kterou uživatel pošle sám.
+
 ## Nasazení
 
 ### 1. Supabase

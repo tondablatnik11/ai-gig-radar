@@ -117,6 +117,28 @@ describe("parseOverpass", () => {
     ]);
   });
 
+  it("ukládá jen normalizované http(s) odkazy bez přihlašovacích údajů", () => {
+    const items = parseOverpass(
+      {
+        elements: [
+          element({
+            id: 1,
+            tags: { name: "A", amenity: "cafe", website: ' https://facebook.com/a"onmouseover=x ' },
+          }),
+          element({
+            id: 2,
+            tags: { name: "B", amenity: "cafe", website: "https://user:heslo@priklad.cz/" },
+          }),
+          element({ id: 3, tags: { name: "C", amenity: "cafe", website: "javascript:alert(1)" } }),
+        ],
+      },
+      ctx,
+    );
+    expect(items[0]?.socials.facebook).toBe("https://facebook.com/a%22onmouseover=x");
+    expect(items[1]?.website).toBeNull();
+    expect(items[2]?.website).toBeNull();
+  });
+
   it("neplatný web zahodí", () => {
     const [item] = parseOverpass(
       { elements: [element({ tags: { name: "Krám", shop: "gift", website: "není" } })] },
@@ -214,6 +236,29 @@ describe("queryOverpass", () => {
     expect(seen).toEqual(["https://a.example/api", "https://b.example/api"]);
   });
 
+  it("po neúspěšném kole počká a zkusí servery znovu", async () => {
+    let calls = 0;
+    const pauses: number[] = [];
+    const fetchFn = (async () => {
+      calls += 1;
+      return calls <= 2
+        ? new Response("Bad gateway", { status: 502 })
+        : new Response(JSON.stringify({ elements: [] }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const result = await queryOverpass("[out:json];", {
+      fetch: fetchFn,
+      endpoints: ["https://a.example/api", "https://b.example/api"],
+      logger,
+      retryDelayMs: 1234,
+      sleep: async (ms) => {
+        pauses.push(ms);
+      },
+    });
+    expect(result).toEqual({ elements: [] });
+    expect(calls).toBe(3);
+    expect(pauses).toEqual([1234]);
+  });
+
   it("chybová stránka nebo runtime error se počítá jako selhání", async () => {
     const fetchFn = (async (url: string) =>
       url.startsWith("https://a")
@@ -226,6 +271,7 @@ describe("queryOverpass", () => {
         fetch: fetchFn,
         endpoints: ["https://a.example/api", "https://b.example/api"],
         logger,
+        sleep: async () => undefined,
       }),
     ).rejects.toThrow("Overpass");
   });
