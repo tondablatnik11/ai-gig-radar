@@ -1,7 +1,7 @@
 /**
  * Seed databáze (idempotentní – lze pouštět opakovaně):
  *   1. vlastník aplikace (auth uživatel podle OWNER_EMAIL + záznam v app_owner),
- *   2. zdroje (ruční import, webtrh, Freelancer, Himalayas, Algora),
+ *   2. zdroje (ruční import, webtrh, ePoptávka, PeoplePerHour, Freelancer, Himalayas, Algora),
  *   3. profil v1 z DEFAULT_PROFILE (jen pokud ještě žádný profil není).
  *
  *   pnpm db:seed
@@ -67,8 +67,41 @@ async function main(): Promise<void> {
       config: {
         parser: "webtrh",
         listUrl: "https://webtrh.cz/poptavky/",
-        listPages: 2,
+        // Celý výpis (~8 stránek); detailů 25 za běh, zbytek doběhne v dalších bězích
+        listPages: 10,
+        maxDetails: 25,
+      },
+    }),
+    // ePoptávka – veřejný výpis kategorií a detail s popisem (robots.txt i podmínky povolují)
+    upsertSource(db, {
+      slug: "epoptavka",
+      name: "ePoptávka.cz",
+      type: "html",
+      language: "cs",
+      config: {
+        parser: "epoptavka",
+        listUrls: [
+          "https://poptavky.epoptavka.cz/it-software",
+          "https://poptavky.epoptavka.cz/reklama",
+        ],
         maxDetails: 15,
+      },
+    }),
+    // PeoplePerHour – stránky kategorií obsahují celé zadání, detail se nestahuje
+    upsertSource(db, {
+      slug: "peopleperhour",
+      name: "PeoplePerHour",
+      type: "html",
+      language: "en",
+      config: {
+        parser: "peopleperhour",
+        listUrls: [
+          "https://www.peopleperhour.com/freelance-jobs/technology-programming",
+          "https://www.peopleperhour.com/freelance-jobs/artificial-intelligence",
+          "https://www.peopleperhour.com/freelance-jobs/writing-translation",
+        ],
+        minDelayMs: 5000,
+        maxNew: 30,
       },
     }),
     // Freelancer.com – veřejné API aktivních projektů (bez přihlášení), dotazy podle dovedností

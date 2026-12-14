@@ -277,6 +277,43 @@ describe("HTML adaptér (webtrh)", () => {
     });
     await expect(empty.fetch(ctx)).rejects.toThrow("struktura");
   });
+
+  it("projde další stránky, staré přeskočí a zbytek nechá na příště (backlog)", async () => {
+    const requested: string[] = [];
+    const page2 = `<html><body>
+${box("web-pro-pekarnu", "Web pro pekárnu", "25 - 50 tisíc Kč", null, "před 5 dny")}
+${box("stara-poptavka", "Stará poptávka", "do 2 tisíc Kč", null, "před 30 dny")}
+</body></html>`;
+    const adapter = createHtmlAdapter({
+      createClient: fakeClient(
+        {
+          "https://webtrh.cz/poptavky/": LISTING,
+          "https://webtrh.cz/poptavky/strana/2/": page2,
+          "https://webtrh.cz/poptavky/strana/3/": "<html></html>",
+          "https://webtrh.cz/poptavka/preklad-katalogu-do-anglictiny/": DETAIL,
+        },
+        requested,
+      ),
+    });
+    const result = await adapter.fetch({
+      source: {
+        slug: "webtrh",
+        config: { parser: "webtrh", listPages: 5, maxDetails: 1 },
+        httpCache: {},
+      },
+      logger,
+      now: new Date("2026-12-13T12:00:00Z"),
+    });
+    // Strana 3 je prázdná → konec výpisu; stará poptávka se nestahuje
+    expect(requested).toEqual([
+      "https://webtrh.cz/poptavky/",
+      "https://webtrh.cz/poptavky/strana/2/",
+      "https://webtrh.cz/poptavky/strana/3/",
+      "https://webtrh.cz/poptavka/preklad-katalogu-do-anglictiny/",
+    ]);
+    // Zbývá logo-pro-kavarnu a web-pro-pekarnu
+    expect(result.httpCache?.backlog).toBe(2);
+  });
 });
 
 describe("PoliteHttpClient s cookie", () => {

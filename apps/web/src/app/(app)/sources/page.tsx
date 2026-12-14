@@ -181,9 +181,15 @@ export default function SourcesPage() {
         <Panel title="Portály bez veřejného přístupu">
           <div className="flex flex-col gap-2 text-sm leading-relaxed">
             <p>
-              Upwork, PeoplePerHour, Fiverr, Freelance.cz, ePoptávka a další nemají veřejné API ani
-              RSS a automatické stahování zakazují. Radar je proto neprochází.
+              Tyhle portály radar neprochází, protože to jejich pravidla nebo technika nedovolí:
             </p>
+            <ul className="text-muted-foreground flex list-disc flex-col gap-1 pl-5">
+              <li>Upwork: robots.txt zakazuje výpis zakázek, RSS je zrušené.</li>
+              <li>Useme: podmínky výslovně zakazují automatické stahování.</li>
+              <li>Freelance.cz: projekty se načítají jen přes neveřejné API aplikace.</li>
+              <li>Poptávky.cz: popis vidí jen registrovaní dodavatelé.</li>
+              <li>Fiverr: nemá burzu poptávek, zákazníci si vybírají hotové služby.</li>
+            </ul>
             <p className="text-muted-foreground">
               Zajímavou poptávku z nich uložíte bookmarkletem na stránce{" "}
               <Link href="/import" className="text-signal underline-offset-4 hover:underline">
