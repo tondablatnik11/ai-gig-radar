@@ -1,6 +1,14 @@
 "use client";
 
-import { Activity, Columns3, FileInput, LayoutDashboard, RadioTower, Rows3 } from "lucide-react";
+import {
+  Activity,
+  Columns3,
+  FileInput,
+  LayoutDashboard,
+  RadioTower,
+  Rows3,
+  Store,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "cn";
@@ -8,6 +16,7 @@ import { cn } from "cn";
 const ITEMS = [
   { href: "/overview", label: "Přehled", icon: LayoutDashboard },
   { href: "/jobs", label: "Poptávky", icon: Rows3 },
+  { href: "/prospects", label: "Klienti", icon: Store },
   { href: "/pipeline", label: "Pipeline", icon: Columns3 },
   { href: "/sources", label: "Zdroje", icon: RadioTower },
   { href: "/runs", label: "Běhy a AI", icon: Activity },

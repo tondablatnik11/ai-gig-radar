@@ -1,5 +1,16 @@
 import { assertNoError, type DbClient } from "./client";
 import type { Json, Tables, TablesInsert, TablesUpdate } from "./database.types";
+import type { BusinessCategory, BusinessStatus, SocialNetwork } from "../schemas/prospect";
+
+export {
+  BUSINESS_CATEGORIES,
+  BUSINESS_STATUSES,
+  HANDLED_STATUSES,
+  SOCIAL_NETWORKS,
+  type BusinessCategory,
+  type BusinessStatus,
+  type SocialNetwork,
+} from "../schemas/prospect";
 
 /**
  * Hledání klientů: kraje, místní podniky a jejich audity.
@@ -9,46 +20,6 @@ import type { Json, Tables, TablesInsert, TablesUpdate } from "./database.types"
 export type ProspectRegionRow = Tables<"prospect_regions">;
 export type BusinessRow = Tables<"businesses">;
 export type BusinessAuditRow = Tables<"business_audits">;
-
-export const BUSINESS_STATUSES = [
-  "new",
-  "audited",
-  "lead",
-  "contacted",
-  "replied",
-  "won",
-  "not_interested",
-  "ignored",
-] as const;
-export type BusinessStatus = (typeof BUSINESS_STATUSES)[number];
-
-/** Stavy, ve kterých už podnik řeší uživatel – automatika je nemění. */
-export const HANDLED_STATUSES: readonly BusinessStatus[] = [
-  "contacted",
-  "replied",
-  "won",
-  "not_interested",
-  "ignored",
-];
-
-export const BUSINESS_CATEGORIES = [
-  "shop",
-  "food",
-  "accommodation",
-  "beauty",
-  "crafts",
-  "auto",
-  "health",
-  "sport",
-  "education",
-  "office",
-  "services",
-  "other",
-] as const;
-export type BusinessCategory = (typeof BUSINESS_CATEGORIES)[number];
-
-export const SOCIAL_NETWORKS = ["facebook", "instagram", "tiktok", "youtube", "linkedin"] as const;
-export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
 
 /** Podnik tak, jak ho vrátí sběr (před uložením). */
 export interface BusinessCandidate {
