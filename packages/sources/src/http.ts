@@ -99,6 +99,8 @@ export interface HttpResponse {
   etag: string | null;
   lastModified: string | null;
   notModified: boolean;
+  /** Hlavička Content-Type (null u 304 nebo když chybí) */
+  contentType?: string | null;
 }
 
 export interface PoliteHttpOptions {
@@ -234,6 +236,7 @@ export class PoliteHttpClient {
           etag: response.headers.get("etag"),
           lastModified: response.headers.get("last-modified"),
           notModified: false,
+          contentType: response.headers.get("content-type"),
         };
       }
       const retryable = response.status === 429 || response.status >= 500;

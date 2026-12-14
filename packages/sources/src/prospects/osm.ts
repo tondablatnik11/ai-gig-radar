@@ -240,7 +240,8 @@ function parseUrl(value: string): URL | null {
   }
 }
 
-function socialOf(url: URL): SocialNetwork | null {
+/** Sociální síť podle hostitele URL (null = běžný web). */
+export function socialNetworkOf(url: URL): SocialNetwork | null {
   const host = url.hostname.replace(/^(www\.|m\.)/, "");
   for (const network of Object.keys(SOCIAL_HOSTS) as SocialNetwork[]) {
     if (SOCIAL_HOSTS[network].some((h) => host === h || host.endsWith(`.${h}`))) return network;
@@ -299,7 +300,7 @@ export function parseOverpass(json: unknown, ctx: ParseContext): BusinessCandida
     const rawWebsite = tags.website ?? tags["contact:website"] ?? tags.url;
     if (rawWebsite) {
       const url = parseUrl(rawWebsite);
-      const network = url ? socialOf(url) : null;
+      const network = url ? socialNetworkOf(url) : null;
       if (url && network) socials[network] = url.toString();
       else if (url) website = url.toString();
     }
