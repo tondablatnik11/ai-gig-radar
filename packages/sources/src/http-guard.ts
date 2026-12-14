@@ -85,16 +85,15 @@ export function isPrivateAddress(address: string): boolean {
     if (h5 === 0 && h6 === 0) return true; // ::, ::1 a ::0.0.x.x
     return isPrivateAddress(ipv4FromHextets(h6, h7));
   }
-  // NAT64 64:ff9b::/96 a 6to4 2002::/16 nesou IPv4 uvnitř
-  if (h0 === 0x64 && h1 === 0xff9b && h2 === 0 && h3 === 0 && h4 === 0 && h5 === 0) {
-    return isPrivateAddress(ipv4FromHextets(h6, h7));
-  }
+  // Veřejná je jen globální unicast 2000::/3 (seznam povolených – vše ostatní, včetně
+  // NAT64 64:ff9b::/32, unique local, link-local a multicastu, se odmítne)
+  if ((h0 & 0xe000) !== 0x2000) return true;
+  // 6to4 2002::/16 nese IPv4 uvnitř
   if (h0 === 0x2002) return isPrivateAddress(ipv4FromHextets(h1, h2));
   return (
-    (h0 & 0xfe00) === 0xfc00 || // unique local fc00::/7
-    (h0 & 0xffc0) === 0xfe80 || // link-local fe80::/10
-    (h0 & 0xff00) === 0xff00 || // multicast ff00::/8
-    (h0 === 0x2001 && h1 === 0x0db8) // dokumentační 2001:db8::/32
+    (h0 === 0x2001 && h1 === 0x0000) || // Teredo 2001::/32
+    (h0 === 0x2001 && h1 === 0x0db8) || // dokumentační 2001:db8::/32
+    (h0 === 0x3fff && (h1 & 0xf000) === 0) // dokumentační 3fff::/20
   );
 }
 
