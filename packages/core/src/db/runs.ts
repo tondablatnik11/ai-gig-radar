@@ -3,7 +3,7 @@ import type { Json, Tables } from "./database.types";
 
 export type RunRow = Tables<"runs">;
 
-export const RUN_TYPES = ["fetch", "analyze", "notify", "report", "eval"] as const;
+export const RUN_TYPES = ["fetch", "analyze", "notify", "report", "eval", "prospect"] as const;
 export type RunType = (typeof RUN_TYPES)[number];
 
 export const RUN_TRIGGERS = ["cron", "manual", "local", "ui"] as const;

@@ -209,6 +209,159 @@ export type Database = {
         };
         Relationships: [];
       };
+      business_audits: {
+        Row: {
+          ai_output: Json | null;
+          analyzed_at: string | null;
+          business_id: number;
+          checks: NonNullable<Json>;
+          created_at: string;
+          excerpt: string | null;
+          id: number;
+          kind: string;
+          model: string | null;
+          opportunity_score: number | null;
+          pagespeed: Json | null;
+          prompt_version: string | null;
+          route: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          ai_output?: Json | null;
+          analyzed_at?: string | null;
+          business_id: number;
+          checks?: NonNullable<Json>;
+          created_at?: string;
+          excerpt?: string | null;
+          id?: never;
+          kind: string;
+          model?: string | null;
+          opportunity_score?: number | null;
+          pagespeed?: Json | null;
+          prompt_version?: string | null;
+          route?: string | null;
+        };
+        Update: {
+          ai_output?: Json | null;
+          analyzed_at?: string | null;
+          business_id?: number;
+          checks?: NonNullable<Json>;
+          created_at?: string;
+          excerpt?: string | null;
+          id?: never;
+          kind?: string;
+          model?: string | null;
+          opportunity_score?: number | null;
+          pagespeed?: Json | null;
+          prompt_version?: string | null;
+          route?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "business_audits_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      businesses: {
+        Row: {
+          address: string | null;
+          category: string;
+          created_at: string;
+          district: string | null;
+          email: string | null;
+          google_place_id: string | null;
+          id: number;
+          is_chain: boolean;
+          lat: number | null;
+          lon: number | null;
+          municipality: string | null;
+          name: string;
+          opportunity_score: number | null;
+          top_finding: string | null;
+          last_audit_at: string | null;
+          next_audit_at: string | null;
+          notes: string | null;
+          osm_id: number | null;
+          osm_type: string | null;
+          phone: string | null;
+          region_code: string;
+          socials: NonNullable<Json>;
+          status: string;
+          updated_at: string;
+          website: string | null;
+          website_source: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string | null;
+          category: string;
+          created_at?: string;
+          district?: string | null;
+          email?: string | null;
+          google_place_id?: string | null;
+          id?: never;
+          is_chain?: boolean;
+          lat?: number | null;
+          lon?: number | null;
+          municipality?: string | null;
+          name: string;
+          opportunity_score?: number | null;
+          top_finding?: string | null;
+          last_audit_at?: string | null;
+          next_audit_at?: string | null;
+          notes?: string | null;
+          osm_id?: number | null;
+          osm_type?: string | null;
+          phone?: string | null;
+          region_code: string;
+          socials?: NonNullable<Json>;
+          status?: string;
+          updated_at?: string;
+          website?: string | null;
+          website_source?: string | null;
+        };
+        Update: {
+          address?: string | null;
+          category?: string;
+          created_at?: string;
+          district?: string | null;
+          email?: string | null;
+          google_place_id?: string | null;
+          id?: never;
+          is_chain?: boolean;
+          lat?: number | null;
+          lon?: number | null;
+          municipality?: string | null;
+          name?: string;
+          opportunity_score?: number | null;
+          top_finding?: string | null;
+          last_audit_at?: string | null;
+          next_audit_at?: string | null;
+          notes?: string | null;
+          osm_id?: number | null;
+          osm_type?: string | null;
+          phone?: string | null;
+          region_code?: string;
+          socials?: NonNullable<Json>;
+          status?: string;
+          updated_at?: string;
+          website?: string | null;
+          website_source?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "businesses_region_code_fkey";
+            columns: ["region_code"];
+            isOneToOne: false;
+            referencedRelation: "prospect_regions";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       eval_cases: {
         Row: {
           created_at: string;
@@ -754,6 +907,40 @@ export type Database = {
           },
         ];
       };
+      prospect_regions: {
+        Row: {
+          code: string;
+          created_at: string;
+          cursor: NonNullable<Json>;
+          enabled: boolean;
+          last_collected_at: string | null;
+          name: string;
+          priority: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          cursor?: NonNullable<Json>;
+          enabled?: boolean;
+          last_collected_at?: string | null;
+          name: string;
+          priority?: number;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          cursor?: NonNullable<Json>;
+          enabled?: boolean;
+          last_collected_at?: string | null;
+          name?: string;
+          priority?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       runs: {
         Row: {
           cost_usd: number;
@@ -955,7 +1142,16 @@ export type Database = {
       };
     };
     Views: {
-      [_ in never]: never;
+      prospect_region_stats: {
+        Row: {
+          audited: number | null;
+          collected: number | null;
+          contacted: number | null;
+          leads: number | null;
+          region_code: string | null;
+        };
+        Relationships: [];
+      };
     };
     Functions: {
       change_job_status: {

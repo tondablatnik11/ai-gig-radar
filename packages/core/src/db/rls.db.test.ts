@@ -141,7 +141,16 @@ describe.skipIf(!hasDb)("databáze: RLS, triggery, upsert", () => {
   });
 
   it("anon (bez přihlášení) nevidí žádná data", async () => {
-    for (const table of ["jobs", "sources", "profile", "runs", "llm_calls"] as const) {
+    for (const table of [
+      "jobs",
+      "sources",
+      "profile",
+      "runs",
+      "llm_calls",
+      "prospect_regions",
+      "businesses",
+      "business_audits",
+    ] as const) {
       const { data, error } = await anon.from(table).select("*").limit(1);
       // anon nemá práva vůbec (42501), případně by RLS vrátila prázdno
       expect(error !== null || (data ?? []).length === 0, `tabulka ${table}`).toBe(true);

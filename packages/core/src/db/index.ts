@@ -7,3 +7,4 @@ export * from "./sources";
 export * from "./analysis";
 export * from "./notifications";
 export * from "./dashboard";
+export * from "./prospects";
