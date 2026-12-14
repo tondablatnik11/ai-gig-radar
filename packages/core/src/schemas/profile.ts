@@ -54,6 +54,49 @@ export const PriorityWeightsSchema = z.object({
   competition: z.number().min(0).max(1),
 });
 
+/** Nedostatky podniku, na které balíček služeb odpovídá (AI podle nich vybírá nabídku). */
+export const FIT_TAGS = [
+  "no_website",
+  "outdated_website",
+  "no_mobile",
+  "slow_website",
+  "missing_booking",
+  "weak_seo",
+  "no_social",
+  "weak_social",
+] as const;
+export type FitTag = (typeof FIT_TAGS)[number];
+
+export const ServicePackageSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9-]+$/),
+    label: z.string().trim().min(2),
+    description: z.string().trim().min(5).max(400),
+    priceMinCzk: z.number().int().min(0),
+    priceMaxCzk: z.number().int().min(0),
+    billing: z.enum(["one_time", "monthly"]),
+    fitsFor: z.array(z.enum(FIT_TAGS)).min(1),
+  })
+  .refine((item) => item.priceMaxCzk >= item.priceMinCzk, {
+    message: "Maximální cena musí být >= minimální",
+    path: ["priceMaxCzk"],
+  });
+export type ServicePackage = z.infer<typeof ServicePackageSchema>;
+
+/** Podpis pod zprávou k oslovení podniku. */
+export const SignatureSchema = z.object({
+  name: z.string().trim().max(120).default(""),
+  phone: z.string().trim().max(40).default(""),
+  email: z.string().trim().max(200).default(""),
+  portfolioUrl: z.string().trim().max(300).default(""),
+});
+
+export const OutreachSchema = z.object({
+  signature: SignatureSchema,
+  packages: z.array(ServicePackageSchema).max(12),
+});
+export type Outreach = z.infer<typeof OutreachSchema>;
+
 export const ProfileDataSchema = z.object({
   skills: z.array(SkillSchema).min(1),
   tools: z.array(ToolSchema).min(1),
@@ -74,6 +117,11 @@ export const ProfileDataSchema = z.object({
     )
     .min(1),
   priorityWeights: PriorityWeightsSchema,
+  /** Hledání klientů: balíčky služeb a podpis (starší verze profilu je nemají). */
+  outreach: OutreachSchema.default({
+    signature: { name: "", phone: "", email: "", portfolioUrl: "" },
+    packages: [],
+  }),
 });
 
 export type ProfileData = z.infer<typeof ProfileDataSchema>;

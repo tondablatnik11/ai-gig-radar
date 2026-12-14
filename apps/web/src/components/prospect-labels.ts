@@ -3,6 +3,7 @@ import type {
   BusinessStatus,
   CheckId,
   CheckStatus,
+  FitTag,
 } from "@gig-radar/core/schemas";
 
 // České popisky pro záložku Klienti (sdílí seznam i detail).
@@ -63,4 +64,16 @@ export const CHECK_STATUS_LABELS: Record<CheckStatus, string> = {
   warn: "ke zlepšení",
   fail: "chyba",
   na: "nelze posoudit",
+};
+
+/** Nedostatek, na který balíček služeb odpovídá. */
+export const FIT_TAG_LABELS: Record<FitTag, string> = {
+  no_website: "nemá web",
+  outdated_website: "zastaralý web",
+  no_mobile: "web není pro mobil",
+  slow_website: "pomalý web",
+  missing_booking: "chybí online rezervace",
+  weak_seo: "slabé SEO",
+  no_social: "nemá sociální sítě",
+  weak_social: "slabé sociální sítě",
 };

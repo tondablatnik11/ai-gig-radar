@@ -88,4 +88,56 @@ export const DEFAULT_PROFILE: ProfileData = {
     risk: 0.1,
     competition: 0.1,
   },
+  outreach: {
+    signature: { name: "", phone: "", email: "", portfolioUrl: "" },
+    packages: [
+      {
+        id: "novy-web",
+        label: "Nový web",
+        description:
+          "Moderní web pro mobil i počítač: služby, ceník, otevírací doba, mapa a kontaktní formulář.",
+        priceMinCzk: 15000,
+        priceMaxCzk: 35000,
+        billing: "one_time",
+        fitsFor: ["no_website", "outdated_website"],
+      },
+      {
+        id: "redesign",
+        label: "Redesign webu",
+        description:
+          "Přepracování stávajícího webu: přizpůsobení mobilu, zrychlení a aktuální vzhled.",
+        priceMinCzk: 12000,
+        priceMaxCzk: 30000,
+        billing: "one_time",
+        fitsFor: ["outdated_website", "no_mobile", "slow_website"],
+      },
+      {
+        id: "rezervace",
+        label: "Online rezervace / objednávky",
+        description: "Rezervační nebo objednávkový systém napojený na web a kalendář.",
+        priceMinCzk: 4000,
+        priceMaxCzk: 10000,
+        billing: "one_time",
+        fitsFor: ["missing_booking"],
+      },
+      {
+        id: "seo",
+        label: "SEO a Google profil",
+        description: "Úprava webu pro vyhledávače a vyladění profilu firmy na Google Mapách.",
+        priceMinCzk: 3000,
+        priceMaxCzk: 8000,
+        billing: "one_time",
+        fitsFor: ["weak_seo"],
+      },
+      {
+        id: "socialni-site",
+        label: "Správa sociálních sítí",
+        description: "Pravidelné příspěvky na Facebooku a Instagramu, fotky a odpovědi.",
+        priceMinCzk: 3000,
+        priceMaxCzk: 8000,
+        billing: "monthly",
+        fitsFor: ["no_social", "weak_social"],
+      },
+    ],
+  },
 };

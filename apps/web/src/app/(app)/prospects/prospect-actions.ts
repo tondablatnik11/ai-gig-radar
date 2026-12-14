@@ -2,13 +2,16 @@
 
 import {
   BUSINESS_STATUSES,
+  getLatestProfile,
   requeueProspect as requeueProspectDb,
+  saveProfile,
   setRegionEnabled,
   updateBusinessNotes,
   updateBusinessStatus,
 } from "@gig-radar/core/db";
 import { createLogger } from "@gig-radar/core/logger";
 import { revalidatePath } from "next/cache";
+import { OutreachSchema } from "@gig-radar/core/schemas";
 import { z } from "zod";
 import { requireOwner } from "@/lib/auth";
 import type { ActionResult } from "../job-actions";
@@ -107,5 +110,32 @@ export async function requeueProspect(id: number): Promise<ActionResult> {
     return { ok: false, message: "Podnik se nepodařilo zařadit k prověření." };
   }
   revalidatePath(`/prospects/${parsedId.data}`);
+  return { ok: true };
+}
+
+/** Uloží balíčky služeb a podpis jako novou verzi profilu. */
+export async function saveOutreach(input: unknown): Promise<ActionResult> {
+  const parsed = OutreachSchema.safeParse(input);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return { ok: false, message: issue ? `Neplatný údaj: ${issue.message}` : "Neplatné údaje." };
+  }
+  const ids = parsed.data.packages.map((item) => item.id);
+  if (new Set(ids).size !== ids.length) {
+    return { ok: false, message: "Dva balíčky mají stejný název." };
+  }
+  const { db } = await requireOwner();
+  try {
+    const latest = await getLatestProfile(db);
+    if (!latest) return { ok: false, message: "Profil ještě neexistuje." };
+    await saveProfile(db, { ...latest.data, outreach: parsed.data }, "Balíčky a podpis");
+  } catch (error) {
+    log.error(
+      { err: error instanceof Error ? error.message : String(error) },
+      "Uložení balíčků selhalo",
+    );
+    return { ok: false, message: "Balíčky se nepodařilo uložit." };
+  }
+  revalidatePath("/prospects/settings");
   return { ok: true };
 }

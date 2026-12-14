@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROFILE } from "../profile";
 import { NormalizedJobSchema } from "./job";
-import { ProfileDataSchema } from "./profile";
+import { ProfileDataSchema, ServicePackageSchema } from "./profile";
 
 const validJob = {
   externalId: "abc-1",
@@ -29,6 +29,46 @@ describe("ProfileDataSchema", () => {
       economics: { ...DEFAULT_PROFILE.economics, targetHourlyRateCzk: 100 },
     };
     expect(ProfileDataSchema.safeParse(broken).success).toBe(false);
+  });
+
+  it("starší profil bez balíčků projde s prázdným podpisem a bez balíčků", () => {
+    const { outreach: _ignored, ...legacy } = DEFAULT_PROFILE;
+    const parsed = ProfileDataSchema.parse(legacy);
+    expect(parsed.outreach).toEqual({
+      signature: { name: "", phone: "", email: "", portfolioUrl: "" },
+      packages: [],
+    });
+  });
+
+  it("výchozí profil nabízí balíčky se správnými cenami", () => {
+    expect(DEFAULT_PROFILE.outreach.packages.map((item) => item.id)).toEqual([
+      "novy-web",
+      "redesign",
+      "rezervace",
+      "seo",
+      "socialni-site",
+    ]);
+  });
+});
+
+describe("ServicePackageSchema", () => {
+  const valid = {
+    id: "novy-web",
+    label: "Nový web",
+    description: "Jednoduchý web s kontakty a mapou.",
+    priceMinCzk: 15000,
+    priceMaxCzk: 35000,
+    billing: "one_time",
+    fitsFor: ["no_website"],
+  } as const;
+
+  it("odmítne maximální cenu nižší než minimální", () => {
+    expect(ServicePackageSchema.safeParse(valid).success).toBe(true);
+    expect(ServicePackageSchema.safeParse({ ...valid, priceMaxCzk: 1000 }).success).toBe(false);
+  });
+
+  it("balíček musí sedět aspoň na jeden nedostatek", () => {
+    expect(ServicePackageSchema.safeParse({ ...valid, fitsFor: [] }).success).toBe(false);
   });
 });
 

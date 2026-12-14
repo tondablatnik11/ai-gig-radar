@@ -332,6 +332,11 @@ export default function ProspectsPage(props: PageProps<"/prospects">) {
       <PageHeader
         title="Klienti"
         description="Místní podniky, kterým by pomohl nový nebo lepší web. Aplikace nic neodesílá – zprávu pošlete sami."
+        actions={
+          <Link href="/prospects/settings" className={buttonVariants({ variant: "outline" })}>
+            Balíčky a podpis
+          </Link>
+        }
       />
       <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}>
         <RegionBand />
