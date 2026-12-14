@@ -3,6 +3,8 @@ import type { DbClient } from "./client";
 import {
   getRegionStats,
   listBusinessesForAudit,
+  requeueProspect,
+  saveAudit,
   upsertBusinesses,
   type BusinessCandidate,
 } from "./prospects";
@@ -50,7 +52,11 @@ function recordingDb(results: Record<string, unknown[] | ((calls: Call[]) => unk
       }
       chain.then = (resolve: (value: unknown) => unknown) => {
         const source = results[table] ?? [];
-        const data = typeof source === "function" ? source(own) : source;
+        const rows = typeof source === "function" ? source(own) : source;
+        const single = own.some(
+          (call) => call.method === "single" || call.method === "maybeSingle",
+        );
+        const data = single ? (rows[0] ?? null) : rows;
         return Promise.resolve(resolve({ data, error: null }));
       };
       return chain;
@@ -146,5 +152,52 @@ describe("getRegionStats", () => {
     const stats = await getRegionStats(db);
     expect(stats.get("CZ-41")).toEqual({ collected: 120, audited: 30, leads: 4, contacted: 1 });
     expect(stats.get("CZ-32")).toBeUndefined();
+  });
+});
+
+describe("saveAudit", () => {
+  const now = new Date("2026-12-14T12:00:00Z");
+
+  it("uloží audit, posune další audit o 90 dní a stav změní jen u nevyřízených", async () => {
+    const { db, calls } = recordingDb({ business_audits: [{ id: 501 }] });
+    const id = await saveAudit(
+      db,
+      7,
+      {
+        kind: "website",
+        checks: [{ id: "viewport", status: "fail", value: null }],
+        pagespeed: null,
+        excerpt: "Vítejte",
+      },
+      now,
+    );
+    expect(id).toBe(501);
+
+    const insert = calls.find(
+      (call) => call.table === "business_audits" && call.method === "insert",
+    );
+    expect(insert?.args[0]).toMatchObject({ business_id: 7, kind: "website", excerpt: "Vítejte" });
+
+    const updates = calls.filter((call) => call.table === "businesses" && call.method === "update");
+    const dates = updates.find((call) => "next_audit_at" in (call.args[0] as object));
+    expect(dates?.args[0]).toEqual({
+      next_audit_at: "2027-03-14T12:00:00.000Z",
+      last_audit_at: "2026-12-14T12:00:00.000Z",
+    });
+    const status = updates.find((call) => "status" in (call.args[0] as object));
+    expect(status?.args[0]).toEqual({ status: "audited" });
+    const guard = calls.find(
+      (call) => call.table === "businesses" && call.method === "in" && call.args[0] === "status",
+    );
+    expect(guard?.args[1]).toEqual(["new", "audited", "lead"]);
+  });
+});
+
+describe("requeueProspect", () => {
+  it("nastaví další audit na teď", async () => {
+    const { db, calls } = recordingDb({});
+    await requeueProspect(db, 9, new Date("2026-12-14T12:00:00Z"));
+    const update = calls.find((call) => call.method === "update");
+    expect(update?.args[0]).toEqual({ next_audit_at: "2026-12-14T12:00:00.000Z" });
   });
 });

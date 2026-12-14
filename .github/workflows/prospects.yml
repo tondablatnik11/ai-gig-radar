@@ -60,3 +60,13 @@ jobs:
           else
             pnpm prospects:run --step=collect --trigger="$TRIGGER"
           fi
+
+      # Audit poběží i po neúspěšném sběru (Overpass bývá přetížený, podniky z dřívějška čekají)
+      - name: Audit webů
+        if: ${{ !cancelled() && (env.STEP == 'all' || env.STEP == 'audit') }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PAGESPEED_API_KEY: ${{ secrets.PAGESPEED_API_KEY }}
+        run: pnpm prospects:run --step=audit --trigger="$TRIGGER" --limit=40

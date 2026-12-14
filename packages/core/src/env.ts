@@ -54,6 +54,10 @@ export const ServerEnvSchema = PublicEnvSchema.extend({
     .string()
     .regex(/^-?\d+$/, "TELEGRAM_CHAT_ID je číslo")
     .optional(),
+  /** Klíč Google PageSpeed Insights API (volitelný – bez něj jen malá anonymní kvóta). */
+  PAGESPEED_API_KEY: z.string().min(20).optional(),
+  /** Klíč Google Places API (New) pro doplnění podniků (volitelný, etapa 4). */
+  GOOGLE_PLACES_API_KEY: z.string().min(20).optional(),
 });
 export type ServerEnv = z.infer<typeof ServerEnvSchema>;
 

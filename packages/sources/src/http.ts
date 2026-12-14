@@ -112,6 +112,13 @@ export interface PoliteHttpOptions {
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /**
+   * Kontrola cílové adresy před každým požadavkem i krokem přesměrování (ochrana proti SSRF
+   * u cizích webů). Když je nastavená, přesměrování se sleduje ručně.
+   */
+  guard?: (url: URL) => Promise<void>;
+  /** Strop velikosti těla odpovědi v bajtech (delší se ořízne, větší Content-Length se odmítne). */
+  maxBytes?: number;
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -126,6 +133,8 @@ export class PoliteHttpClient {
   private readonly fetchImpl: typeof fetch;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly now: () => number;
+  private readonly guard: ((url: URL) => Promise<void>) | null;
+  private readonly maxBytes: number | null;
 
   constructor(options: PoliteHttpOptions = {}) {
     this.userAgent = options.userAgent ?? DEFAULT_USER_AGENT;
@@ -135,29 +144,38 @@ export class PoliteHttpClient {
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.sleep = options.sleep ?? defaultSleep;
     this.now = options.now ?? Date.now;
+    this.guard = options.guard ?? null;
+    this.maxBytes = options.maxBytes ?? null;
   }
 
-  private async raw(url: string, headers: Record<string, string>): Promise<Response> {
-    if (!headers.cookie) {
-      return this.fetchImpl(url, {
+  private async raw(
+    url: string,
+    headers: Record<string, string>,
+  ): Promise<{ response: Response; url: string }> {
+    if (!headers.cookie && !this.guard) {
+      const response = await this.fetchImpl(url, {
         headers: { "user-agent": this.userAgent, ...headers },
         redirect: "follow",
         signal: AbortSignal.timeout(this.timeoutMs),
       });
+      return { response, url: response.url || url };
     }
-    // S cookie přesměrování ručně a jen v rámci stejného originu – cookie nesmí odejít jinam
+    // Ruční přesměrování: cookie smí jen v rámci stejného originu, guard ověří každý krok
     const origin = new URL(url).origin;
     let current = url;
-    for (let hop = 0; hop <= 3; hop += 1) {
+    for (let hop = 0; hop <= 5; hop += 1) {
+      if (this.guard) await this.guard(new URL(current));
       const response = await this.fetchImpl(current, {
         headers: { "user-agent": this.userAgent, ...headers },
         redirect: "manual",
         signal: AbortSignal.timeout(this.timeoutMs),
       });
       const location = response.headers.get("location");
-      if (response.status < 300 || response.status >= 400 || !location) return response;
+      if (response.status < 300 || response.status >= 400 || !location) {
+        return { response, url: current };
+      }
       const next = new URL(location, current);
-      if (next.origin !== origin) {
+      if (headers.cookie && next.origin !== origin) {
         throw new Error(`Přesměrování mimo ${origin} – požadavek s cookie se nedokončí`);
       }
       current = next.toString();
@@ -165,12 +183,41 @@ export class PoliteHttpClient {
     throw new Error("Příliš mnoho přesměrování");
   }
 
+  /** Přečte tělo odpovědi nejvýš do `maxBytes` (pokud je nastaven). */
+  private async readBody(response: Response): Promise<string> {
+    if (this.maxBytes === null) return response.text();
+    const declared = Number(response.headers.get("content-length"));
+    if (Number.isFinite(declared) && declared > this.maxBytes) {
+      await response.body?.cancel();
+      throw new Error(`Odpověď je příliš velká (${declared} B)`);
+    }
+    if (!response.body) return "";
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (total < this.maxBytes) {
+      const { done, value } = await reader.read();
+      if (done || !value) break;
+      const room = this.maxBytes - total;
+      chunks.push(value.length > room ? value.subarray(0, room) : value);
+      total += Math.min(value.length, room);
+    }
+    await reader.cancel().catch(() => undefined);
+    const buffer = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+      buffer.set(chunk, offset);
+      offset += chunk.length;
+    }
+    return new TextDecoder("utf-8").decode(buffer);
+  }
+
   private robotsFor(origin: string): Promise<RobotsRules> {
     let cached = this.robotsCache.get(origin);
     if (!cached) {
       cached = (async () => {
         await this.throttle(origin, this.minDelayMs);
-        const response = await this.raw(`${origin}/robots.txt`, { accept: "text/plain" });
+        const { response } = await this.raw(`${origin}/robots.txt`, { accept: "text/plain" });
         // 4xx = robots.txt neexistuje → vše povoleno; 5xx = nedostupné → raději nic (RFC 9309)
         if (response.status >= 500)
           return { rules: [{ allow: false, path: "/" }], crawlDelayMs: null };
@@ -217,7 +264,7 @@ export class PoliteHttpClient {
 
     for (let attempt = 0; ; attempt += 1) {
       await this.throttle(target.origin, delay);
-      const response = await this.raw(url, headers);
+      const { response, url: finalUrl } = await this.raw(url, headers);
       if (response.status === 304) {
         return {
           status: 304,
@@ -231,8 +278,8 @@ export class PoliteHttpClient {
       if (response.ok) {
         return {
           status: response.status,
-          url: response.url || url,
-          text: await response.text(),
+          url: finalUrl,
+          text: await this.readBody(response),
           etag: response.headers.get("etag"),
           lastModified: response.headers.get("last-modified"),
           notModified: false,

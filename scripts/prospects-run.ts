@@ -17,18 +17,32 @@ import {
   RUN_TRIGGERS,
   createServiceClient,
   finishRun,
+  listBusinessesForAudit,
   listProspectRegions,
   readRegionCursor,
+  saveAudit,
   saveRegionCursor,
   startRun,
   upsertBusinesses,
+  type BusinessCategory,
+  type BusinessRow,
   type DbClient,
   type RunErrorEntry,
   type RunTrigger,
 } from "@gig-radar/core/db";
-import { ServerEnvSchema, parseEnv } from "@gig-radar/core/env";
+import { ServerEnvSchema, parseEnv, type ServerEnv } from "@gig-radar/core/env";
 import { createLogger, type Logger } from "@gig-radar/core/logger";
-import { collectRegion, isRegionDue, normalizeName, queryOverpass } from "@gig-radar/sources";
+import {
+  PoliteHttpClient,
+  assertPublicUrl,
+  auditWebsite,
+  collectRegion,
+  fetchPageSpeed,
+  isRegionDue,
+  normalizeName,
+  planAudits,
+  queryOverpass,
+} from "@gig-radar/sources";
 import { REPO_ROOT, loadLocalEnv } from "./lib/local-env";
 
 loadLocalEnv();
@@ -41,6 +55,11 @@ type Step = (typeof STEPS)[number];
 const DISTRICTS_PER_RUN = 3;
 /** Odstup mezi dotazy na Overpass. */
 const OVERPASS_DELAY_MS = 10_000;
+/** Časový rozpočet kroku auditu (job má timeout 20 min, zbytek je pro AI). */
+const AUDIT_BUDGET_MS = 8 * 60_000;
+/** Kolik různých webů se prověřuje souběžně (na jednu doménu vždy jen jeden požadavek). */
+const AUDIT_CONCURRENCY = 4;
+const MAX_PAGE_BYTES = 2_000_000;
 
 async function loadChains(): Promise<Set<string>> {
   const raw = JSON.parse(await readFile(resolve(REPO_ROOT, "config", "chains.json"), "utf8")) as {
@@ -132,6 +151,105 @@ async function stepCollect(
   }
 }
 
+async function stepAudit(
+  db: DbClient,
+  env: ServerEnv,
+  options: { limit: number; trigger: RunTrigger },
+  parentLog: Logger,
+): Promise<void> {
+  const now = new Date();
+  const deadline = Date.now() + AUDIT_BUDGET_MS;
+  const businesses = await listBusinessesForAudit(db, { limit: options.limit, now });
+  if (businesses.length === 0) {
+    parentLog.info({}, "Audit: žádný podnik nečeká");
+    return;
+  }
+  const runId = await startRun(db, {
+    type: "prospect",
+    trigger: options.trigger,
+    meta: { step: "audit" },
+  });
+  const byId = new Map<number, BusinessRow>(businesses.map((business) => [business.id, business]));
+  const plan = planAudits(businesses);
+  const errors: RunErrorEntry[] = [];
+  const counts = { websites: 0, noWebsite: 0, unreachable: 0, saved: 0, skipped: 0 };
+
+  for (const id of plan.withoutWebsite) {
+    await saveAudit(
+      db,
+      id,
+      {
+        kind: "no_website",
+        checks: [{ id: "reachable", status: "na", value: "web podle OpenStreetMap nezjištěn" }],
+        pagespeed: null,
+        excerpt: null,
+      },
+      now,
+    );
+    counts.noWebsite += 1;
+    counts.saved += 1;
+  }
+
+  const http = new PoliteHttpClient({
+    minDelayMs: 3000,
+    timeoutMs: 20_000,
+    maxRetries: 1,
+    maxBytes: MAX_PAGE_BYTES,
+    guard: (url) => assertPublicUrl(url),
+  });
+  const pagespeed = (url: string) => fetchPageSpeed(url, { apiKey: env.PAGESPEED_API_KEY ?? null });
+  const queue = [...plan.groups];
+  const worker = async () => {
+    for (let group = queue.shift(); group; group = queue.shift()) {
+      if (Date.now() > deadline) {
+        counts.skipped += group.ids.length;
+        continue;
+      }
+      const first = byId.get(group.ids[0]!)!;
+      try {
+        const audit = await auditWebsite(group.website, {
+          http,
+          pagespeed,
+          category: first.category as BusinessCategory,
+          now,
+        });
+        const reachable = audit.checks.find((item) => item.id === "reachable");
+        if (reachable?.status === "fail") counts.unreachable += 1;
+        for (const id of group.ids) {
+          await saveAudit(
+            db,
+            id,
+            {
+              kind: "website",
+              checks: audit.checks,
+              pagespeed: audit.pagespeed,
+              excerpt: audit.excerpt,
+            },
+            now,
+          );
+          counts.saved += 1;
+        }
+        counts.websites += 1;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        errors.push({ scope: "audit", message: `${group.domain}: ${message.slice(0, 160)}` });
+        parentLog.warn({ domain: group.domain, err: message }, "Audit webu selhal");
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: AUDIT_CONCURRENCY }, () => worker()));
+
+  const summary = { found: businesses.length, ...counts, errors: errors.length };
+  await finishRun(db, runId, {
+    status: errors.length === 0 ? "ok" : counts.saved > 0 ? "partial" : "failed",
+    itemsFound: businesses.length,
+    itemsAnalyzed: counts.saved,
+    errors,
+    meta: { step: "audit", ...summary },
+  });
+  parentLog.info(summary, "Audit hotový");
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
@@ -148,6 +266,11 @@ async function main(): Promise<void> {
   const region = values.region?.trim() || null;
   if (region && !/^CZ-\d{2}$/.test(region)) throw new Error(`Neplatný kód kraje: ${region}`);
 
+  const limit = Number.parseInt(values.limit ?? "30", 10);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 200) {
+    throw new Error(`Neplatný limit: ${values.limit}`);
+  }
+
   const env = parseEnv(ServerEnvSchema);
   const db = createServiceClient(env);
   let failed = false;
@@ -158,6 +281,15 @@ async function main(): Promise<void> {
     } catch (error) {
       failed = true;
       log.error({ err: error instanceof Error ? error.message : String(error) }, "Sběr selhal");
+    }
+  }
+
+  if (step === "audit" || step === "all") {
+    try {
+      await stepAudit(db, env, { limit, trigger }, log);
+    } catch (error) {
+      failed = true;
+      log.error({ err: error instanceof Error ? error.message : String(error) }, "Audit selhal");
     }
   }
 

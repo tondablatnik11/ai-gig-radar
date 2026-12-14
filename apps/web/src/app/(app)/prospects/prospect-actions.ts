@@ -1,6 +1,12 @@
 "use server";
 
-import { BUSINESS_STATUSES, setRegionEnabled, updateBusinessStatus } from "@gig-radar/core/db";
+import {
+  BUSINESS_STATUSES,
+  requeueProspect as requeueProspectDb,
+  setRegionEnabled,
+  updateBusinessNotes,
+  updateBusinessStatus,
+} from "@gig-radar/core/db";
 import { createLogger } from "@gig-radar/core/logger";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -62,5 +68,44 @@ export async function setProspectStatus(
     return { ok: false, message: "Stav se nepodařilo změnit." };
   }
   revalidatePath("/prospects", "layout");
+  return { ok: true };
+}
+
+/** Uloží poznámku k podniku (stav se nemění). */
+export async function saveProspectNotes(id: number, notes: string): Promise<ActionResult> {
+  const parsedId = IdSchema.safeParse(id);
+  const parsedNotes = NotesSchema.safeParse(notes);
+  if (!parsedId.success || !parsedNotes.success) {
+    return { ok: false, message: "Poznámka může mít nejvýš 2000 znaků." };
+  }
+  const { db } = await requireOwner();
+  try {
+    await updateBusinessNotes(db, parsedId.data, parsedNotes.data);
+  } catch (error) {
+    log.error(
+      { id: parsedId.data, err: error instanceof Error ? error.message : String(error) },
+      "Uložení poznámky selhalo",
+    );
+    return { ok: false, message: "Poznámku se nepodařilo uložit." };
+  }
+  revalidatePath(`/prospects/${parsedId.data}`);
+  return { ok: true };
+}
+
+/** „Prověřit znovu“: podnik se zařadí do příštího běhu auditu. */
+export async function requeueProspect(id: number): Promise<ActionResult> {
+  const parsedId = IdSchema.safeParse(id);
+  if (!parsedId.success) return { ok: false, message: "Neplatný požadavek." };
+  const { db } = await requireOwner();
+  try {
+    await requeueProspectDb(db, parsedId.data);
+  } catch (error) {
+    log.error(
+      { id: parsedId.data, err: error instanceof Error ? error.message : String(error) },
+      "Zařazení k novému auditu selhalo",
+    );
+    return { ok: false, message: "Podnik se nepodařilo zařadit k prověření." };
+  }
+  revalidatePath(`/prospects/${parsedId.data}`);
   return { ok: true };
 }

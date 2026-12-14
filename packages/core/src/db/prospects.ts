@@ -1,6 +1,12 @@
 import { assertNoError, type DbClient } from "./client";
 import type { Json, Tables, TablesInsert, TablesUpdate } from "./database.types";
-import type { BusinessCategory, BusinessStatus, SocialNetwork } from "../schemas/prospect";
+import type {
+  AuditCheck,
+  BusinessCategory,
+  BusinessStatus,
+  PageSpeedResult,
+  SocialNetwork,
+} from "../schemas/prospect";
 
 export {
   BUSINESS_CATEGORIES,
@@ -263,4 +269,78 @@ export async function updateBusinessStatus(
   if (notes !== undefined) patch.notes = notes;
   const { error } = await db.from("businesses").update(patch).eq("id", id);
   assertNoError(error, `Změna stavu podniku ${id}`);
+}
+
+/** Poznámka uživatele k podniku (stav zůstává). */
+export async function updateBusinessNotes(db: DbClient, id: number, notes: string): Promise<void> {
+  const { error } = await db.from("businesses").update({ notes }).eq("id", id);
+  assertNoError(error, `Poznámka k podniku ${id}`);
+}
+
+// ---------------------------------------------------------------------------
+// Audity
+// ---------------------------------------------------------------------------
+
+/** Po kolika dnech se web podniku prověří znovu. */
+export const REAUDIT_DAYS = 90;
+
+/** Stavy, které audit smí přepsat na „audited“ (ostatní řeší uživatel). */
+const AUDITABLE_STATUSES: BusinessStatus[] = ["new", "audited", "lead"];
+
+export interface AuditInput {
+  kind: "website" | "no_website";
+  checks: AuditCheck[];
+  pagespeed: PageSpeedResult | null;
+  /** Text úvodní stránky pro AI (v UI se nezobrazuje) */
+  excerpt: string | null;
+}
+
+/** Uloží audit podniku a naplánuje další; stav změní jen u podniků, které uživatel neřeší. */
+export async function saveAudit(
+  db: DbClient,
+  businessId: number,
+  audit: AuditInput,
+  now: Date = new Date(),
+): Promise<number> {
+  const { data, error } = await db
+    .from("business_audits")
+    .insert({
+      business_id: businessId,
+      kind: audit.kind,
+      checks: audit.checks as unknown as NonNullable<Json>,
+      pagespeed: audit.pagespeed as unknown as Json,
+      excerpt: audit.excerpt,
+    })
+    .select("id")
+    .single();
+  assertNoError(error, `Uložení auditu podniku ${businessId}`);
+  if (!data) throw new Error(`Audit podniku ${businessId} se nepodařilo uložit`);
+
+  const next = new Date(now.getTime() + REAUDIT_DAYS * 86_400_000);
+  const { error: dateError } = await db
+    .from("businesses")
+    .update({ next_audit_at: next.toISOString(), last_audit_at: now.toISOString() })
+    .eq("id", businessId);
+  assertNoError(dateError, `Plán dalšího auditu podniku ${businessId}`);
+
+  const { error: statusError } = await db
+    .from("businesses")
+    .update({ status: "audited" })
+    .eq("id", businessId)
+    .in("status", AUDITABLE_STATUSES);
+  assertNoError(statusError, `Stav podniku ${businessId}`);
+  return data.id;
+}
+
+/** Ruční „Prověřit znovu“: podnik se dostane do příštího běhu auditu. */
+export async function requeueProspect(
+  db: DbClient,
+  id: number,
+  now: Date = new Date(),
+): Promise<void> {
+  const { error } = await db
+    .from("businesses")
+    .update({ next_audit_at: now.toISOString() })
+    .eq("id", id);
+  assertNoError(error, `Nový audit podniku ${id}`);
 }

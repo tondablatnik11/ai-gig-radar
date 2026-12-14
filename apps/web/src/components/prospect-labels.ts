@@ -1,4 +1,9 @@
-import type { BusinessCategory, BusinessStatus } from "@gig-radar/core/schemas";
+import type {
+  BusinessCategory,
+  BusinessStatus,
+  CheckId,
+  CheckStatus,
+} from "@gig-radar/core/schemas";
 
 // České popisky pro záložku Klienti (sdílí seznam i detail).
 
@@ -26,4 +31,36 @@ export const PROSPECT_STATUS_LABELS: Record<BusinessStatus, string> = {
   won: "Zakázka",
   not_interested: "Nemá zájem",
   ignored: "Skryto",
+};
+
+/** Co každá kontrola auditu zjišťuje (popisek v detailu podniku). */
+export const CHECK_LABELS: Record<CheckId, string> = {
+  reachable: "Web je dostupný",
+  https: "Zabezpečené spojení (HTTPS)",
+  http_redirect: "Přesměrování z http na https",
+  viewport: "Přizpůsobení mobilu",
+  copyright_year: "Aktuálnost (rok v patičce)",
+  generator: "Redakční systém",
+  legacy_tech: "Zastaralá technika",
+  opening_hours: "Otevírací doba",
+  contact_phone: "Telefon",
+  contact_email: "E-mail",
+  address: "Adresa",
+  booking: "Online rezervace / objednávka",
+  menu_or_prices: "Menu nebo ceník",
+  title: "Titulek stránky",
+  meta_description: "Popis pro vyhledávače",
+  open_graph: "Náhled při sdílení",
+  structured_data: "Strukturovaná data",
+  social_links: "Odkazy na sociální sítě",
+  pagespeed_performance: "Rychlost na mobilu (PageSpeed)",
+  pagespeed_seo: "SEO (PageSpeed)",
+  pagespeed_accessibility: "Přístupnost (PageSpeed)",
+};
+
+export const CHECK_STATUS_LABELS: Record<CheckStatus, string> = {
+  pass: "v pořádku",
+  warn: "ke zlepšení",
+  fail: "chyba",
+  na: "nelze posoudit",
 };
