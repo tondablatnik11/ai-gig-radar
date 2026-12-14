@@ -76,7 +76,10 @@ export function renderProfile(profile: ProfileData): string {
 
 /** Zneškodní pokus uzavřít nebo otevřít datový blok uvnitř textu poptávky. */
 export function neutralizeTags(text: string): string {
-  return text.replace(/<\s*\/?\s*(job_posting|job_facts)[^>]*>/gi, "[$1]");
+  return text.replace(
+    /<\s*\/?\s*(job_posting|job_facts|website_excerpt|audit_facts)[^>]*>/gi,
+    "[$1]",
+  );
 }
 
 export interface PostingInput {

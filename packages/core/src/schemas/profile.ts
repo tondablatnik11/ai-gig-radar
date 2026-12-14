@@ -91,6 +91,8 @@ export const SignatureSchema = z.object({
   portfolioUrl: z.string().trim().max(300).default(""),
 });
 
+export type Signature = z.infer<typeof SignatureSchema>;
+
 export const OutreachSchema = z.object({
   signature: SignatureSchema,
   packages: z.array(ServicePackageSchema).max(12),

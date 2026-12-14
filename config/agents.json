@@ -19,6 +19,19 @@
       "temperature": 0.1,
       "maxOutputTokens": 4096,
       "timeoutMs": 120000
+    },
+    "prospect": {
+      "chain": [
+        "gemini_lite",
+        "groq_oss",
+        "cerebras_oss",
+        "nvidia_minimax",
+        "groq_qwen",
+        "openrouter_nemotron"
+      ],
+      "temperature": 0.3,
+      "maxOutputTokens": 3072,
+      "timeoutMs": 90000
     }
   }
 }
