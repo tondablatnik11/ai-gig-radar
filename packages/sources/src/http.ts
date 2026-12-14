@@ -222,7 +222,7 @@ export class PoliteHttpClient {
         if (response.status >= 500)
           return { rules: [{ allow: false, path: "/" }], crawlDelayMs: null };
         if (!response.ok) return { rules: [], crawlDelayMs: null };
-        return parseRobots(await response.text());
+        return parseRobots(await this.readBody(response));
       })();
       this.robotsCache.set(origin, cached);
     }

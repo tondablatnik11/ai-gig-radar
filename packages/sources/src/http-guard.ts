@@ -35,27 +35,67 @@ const PRIVATE_V4: Array<[string, number]> = [
   ["240.0.0.0", 4],
 ];
 
+/** Rozloží IPv6 adresu na 8 šestnáctibitových bloků (včetně „::“ a vložené IPv4). */
+function ipv6Hextets(address: string): number[] | null {
+  let text = address.toLowerCase().replace(/%.*$/, "");
+  const dotted = /(\d+\.\d+\.\d+\.\d+)$/.exec(text);
+  if (dotted?.[1]) {
+    if (isIP(dotted[1]) !== 4) return null;
+    const value = ipv4ToNumber(dotted[1]);
+    text = `${text.slice(0, -dotted[1].length)}${(value >>> 16).toString(16)}:${(value & 0xffff).toString(16)}`;
+  }
+  const halves = text.split("::");
+  if (halves.length > 2) return null;
+  const parse = (part: string) =>
+    part ? part.split(":").map((hex) => Number.parseInt(hex, 16)) : [];
+  const head = parse(halves[0] ?? "");
+  const tail = halves.length === 2 ? parse(halves[1] ?? "") : [];
+  const missing = 8 - head.length - tail.length;
+  if (halves.length === 1 ? missing !== 0 : missing < 0) return null;
+  const hextets = [...head, ...Array<number>(Math.max(missing, 0)).fill(0), ...tail];
+  return hextets.length === 8 && hextets.every((n) => Number.isInteger(n) && n >= 0 && n <= 0xffff)
+    ? hextets
+    : null;
+}
+
+function ipv4FromHextets(high: number, low: number): string {
+  return [high >>> 8, high & 0xff, low >>> 8, low & 0xff].join(".");
+}
+
 /** Je adresa lokální, privátní, link-local, CGNAT, multicast nebo rezervovaná? */
 export function isPrivateAddress(address: string): boolean {
   const family = isIP(address);
   if (family === 4) return PRIVATE_V4.some(([base, bits]) => inRange(address, base, bits));
-  if (family === 6) {
-    const lower = address.toLowerCase();
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
-    if (mapped?.[1]) return isPrivateAddress(mapped[1]);
-    return (
-      lower === "::" ||
-      lower === "::1" ||
-      lower.startsWith("fe8") ||
-      lower.startsWith("fe9") ||
-      lower.startsWith("fea") ||
-      lower.startsWith("feb") ||
-      lower.startsWith("fc") ||
-      lower.startsWith("fd") ||
-      lower.startsWith("ff")
-    );
+  if (family !== 6) return true;
+  const h = ipv6Hextets(address);
+  if (!h) return true;
+  const [h0, h1, h2, h3, h4, h5, h6, h7] = h as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  const zeroPrefix = h0 === 0 && h1 === 0 && h2 === 0 && h3 === 0 && h4 === 0;
+  // ::ffff:a.b.c.d (IPv4-mapped) a ::a.b.c.d (IPv4-compatible, včetně :: a ::1)
+  if (zeroPrefix && (h5 === 0xffff || h5 === 0)) {
+    if (h5 === 0 && h6 === 0) return true; // ::, ::1 a ::0.0.x.x
+    return isPrivateAddress(ipv4FromHextets(h6, h7));
   }
-  return true;
+  // NAT64 64:ff9b::/96 a 6to4 2002::/16 nesou IPv4 uvnitř
+  if (h0 === 0x64 && h1 === 0xff9b && h2 === 0 && h3 === 0 && h4 === 0 && h5 === 0) {
+    return isPrivateAddress(ipv4FromHextets(h6, h7));
+  }
+  if (h0 === 0x2002) return isPrivateAddress(ipv4FromHextets(h1, h2));
+  return (
+    (h0 & 0xfe00) === 0xfc00 || // unique local fc00::/7
+    (h0 & 0xffc0) === 0xfe80 || // link-local fe80::/10
+    (h0 & 0xff00) === 0xff00 || // multicast ff00::/8
+    (h0 === 0x2001 && h1 === 0x0db8) // dokumentační 2001:db8::/32
+  );
 }
 
 /** Vyhodí chybu, pokud URL nevede na veřejný web (http/https, port 80/443). */
