@@ -185,6 +185,7 @@ export default function SourcesPage() {
             </p>
             <ul className="text-muted-foreground flex list-disc flex-col gap-1 pl-5">
               <li>Upwork: robots.txt zakazuje výpis zakázek, RSS je zrušené.</li>
+              <li>PeoplePerHour: serverům, na kterých radar běží, vrací ochranu proti botům.</li>
               <li>Useme: podmínky výslovně zakazují automatické stahování.</li>
               <li>Freelance.cz: projekty se načítají jen přes neveřejné API aplikace.</li>
               <li>Poptávky.cz: popis vidí jen registrovaní dodavatelé.</li>

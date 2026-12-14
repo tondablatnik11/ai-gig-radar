@@ -87,7 +87,8 @@ async function main(): Promise<void> {
         maxDetails: 15,
       },
     }),
-    // PeoplePerHour – stránky kategorií obsahují celé zadání, detail se nestahuje
+    // PeoplePerHour – stránky kategorií obsahují celé zadání, detail se nestahuje.
+    // V produkci vypnuto: serverům GitHub Actions vrací ochranu proti botům (HTTP 202).
     upsertSource(db, {
       slug: "peopleperhour",
       name: "PeoplePerHour",
