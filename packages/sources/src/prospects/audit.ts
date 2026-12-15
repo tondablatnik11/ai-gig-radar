@@ -271,8 +271,18 @@ function failureReason(error: unknown): string {
   if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
     return "web neodpovídá (časový limit)";
   }
+  const cause =
+    error instanceof Error ? (error.cause as { code?: unknown } | undefined) : undefined;
+  const code = typeof cause?.code === "string" ? cause.code : null;
+  if (code === "ENOTFOUND" || code === "EAI_AGAIN") return "doména neexistuje nebo nemá DNS záznam";
+  if (code && /CERT|SELF_SIGNED|UNABLE_TO_VERIFY|TLS/.test(code)) {
+    return `neplatný certifikát HTTPS (${code})`;
+  }
+  if (code === "ECONNREFUSED" || code === "ECONNRESET" || code === "EHOSTUNREACH") {
+    return `server odmítl spojení (${code})`;
+  }
   const message = error instanceof Error ? error.message : String(error);
-  return `web je nedostupný (${message.slice(0, 80)})`;
+  return `web je nedostupný (${(code ?? message).slice(0, 80)})`;
 }
 
 const bareHost = (url: string) => new URL(url).hostname.replace(/^www\./, "").toLowerCase();

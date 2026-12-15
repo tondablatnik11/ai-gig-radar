@@ -212,6 +212,20 @@ describe("auditWebsite", () => {
     expect(pdf.checks[0]).toMatchObject({ id: "reachable", status: "fail" });
   });
 
+  it("síťová chyba uvede srozumitelnou příčinu podle kódu", async () => {
+    const failing = (code: string) => ({
+      get: async () => {
+        throw new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
+      },
+    });
+    const reason = async (code: string) =>
+      (await auditWebsite("https://priklad.cz/", { http: failing(code), category: "shop", now }))
+        .checks[0]?.value;
+    expect(await reason("ENOTFOUND")).toContain("doména");
+    expect(await reason("CERT_HAS_EXPIRED")).toContain("certifikát");
+    expect(await reason("ECONNREFUSED")).toContain("spojení");
+  });
+
   it("přesměrování na Facebook = podnik vlastní web nemá", async () => {
     const result = await auditWebsite("https://priklad.cz/", {
       http: { get: async () => response({ url: "https://www.facebook.com/kram" }) },

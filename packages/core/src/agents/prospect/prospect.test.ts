@@ -5,6 +5,7 @@ import {
   buildProspectPrompt,
   finalizeProspect,
   PROSPECT_INJECTION_CAP,
+  PROSPECT_UNCLEAR_REACH_CAP,
   ProspectOutputSchema,
   type ProspectOutput,
 } from "./index";
@@ -133,6 +134,27 @@ describe("finalizeProspect", () => {
     expect(result.opportunity_score).toBeLessThanOrEqual(PROSPECT_INJECTION_CAP);
     expect(result.injection_detected).toBe(true);
     expect(result.verdict).toBe("skip");
+  });
+
+  it("nedostupný web z nejasné příčiny omezí skóre, zaniklá doména ne", () => {
+    const unreachable = (value: string): AuditCheck[] => [
+      { id: "reachable", status: "fail", value },
+    ];
+    const unclear = finalizeProspect(output({ opportunity_score: 92, findings: [] }), {
+      ...ctx,
+      checks: unreachable("web je nedostupný (fetch failed)"),
+    });
+    expect(unclear.opportunity_score).toBe(PROSPECT_UNCLEAR_REACH_CAP);
+    const server = finalizeProspect(output({ opportunity_score: 92, findings: [] }), {
+      ...ctx,
+      checks: unreachable("web vrací chybu HTTP 503"),
+    });
+    expect(server.opportunity_score).toBe(PROSPECT_UNCLEAR_REACH_CAP);
+    const dead = finalizeProspect(output({ opportunity_score: 92, findings: [] }), {
+      ...ctx,
+      checks: unreachable("doména neexistuje nebo nemá DNS záznam"),
+    });
+    expect(dead.opportunity_score).toBe(92);
   });
 
   it("verdikt podle skóre", () => {

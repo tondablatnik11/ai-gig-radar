@@ -394,6 +394,12 @@ async function stepAi(
   }
 
   let notified = 0;
+  if (strong.length > 0 && !(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID)) {
+    parentLog.warn(
+      { strong: strong.length },
+      "Telegram není nastaven (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID) – souhrn se neposílá",
+    );
+  }
   if (strong.length > 0 && env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
     const fresh: ProspectSummaryItem[] = [];
     const claims: number[] = [];

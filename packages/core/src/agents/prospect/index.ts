@@ -17,6 +17,21 @@ export const PROSPECT_AGENT = "prospect";
 /** Strop skóre, když web podniku obsahuje pokus o prompt injection. */
 export const PROSPECT_INJECTION_CAP = 30;
 
+/**
+ * Strop skóre, když web nebyl dostupný z nejasné příčiny (síťová chyba, 5xx, 403): může jít
+ * o chvilkový výpadek nebo blokaci našeho požadavku. Zaniklá doména, neplatný certifikát
+ * a 404 jsou skutečné nedostatky a strop nemají.
+ */
+export const PROSPECT_UNCLEAR_REACH_CAP = 60;
+
+function unclearReachability(checks: AuditCheck[]): boolean {
+  const reachable = checks.find((check) => check.id === "reachable");
+  if (reachable?.status !== "fail") return false;
+  const value = reachable.value ?? "";
+  if (/doména neexistuje|certifikát|HTTP 404|přesměrovává na/.test(value)) return false;
+  return true;
+}
+
 /** Kolik znaků výtahu webu jde do promptu. */
 const EXCERPT_LIMIT = 3000;
 
@@ -154,9 +169,9 @@ export function finalizeProspect(output: ProspectOutput, ctx: FinalizeContext): 
   const body = stripPlaceholders(output.message.body);
 
   const injection = detectPromptInjection(ctx.excerpt ?? "");
-  const score = injection
-    ? Math.min(output.opportunity_score, PROSPECT_INJECTION_CAP)
-    : output.opportunity_score;
+  let score = output.opportunity_score;
+  if (unclearReachability(ctx.checks)) score = Math.min(score, PROSPECT_UNCLEAR_REACH_CAP);
+  if (injection) score = Math.min(score, PROSPECT_INJECTION_CAP);
 
   return {
     ...output,
