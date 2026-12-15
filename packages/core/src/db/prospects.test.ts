@@ -3,8 +3,10 @@ import type { DbClient } from "./client";
 import {
   getRegionStats,
   listBusinessesForAudit,
+  listAuditsForAi,
   requeueProspect,
   saveAudit,
+  saveProspectAnalysis,
   upsertBusinesses,
   type BusinessCandidate,
 } from "./prospects";
@@ -199,5 +201,79 @@ describe("requeueProspect", () => {
     await requeueProspect(db, 9, new Date("2026-12-14T12:00:00Z"));
     const update = calls.find((call) => call.method === "update");
     expect(update?.args[0]).toEqual({ next_audit_at: "2026-12-14T12:00:00.000Z" });
+  });
+});
+
+describe("saveProspectAnalysis", () => {
+  const result = (score: number) => ({
+    opportunity_score: score,
+    findings: [{ check_id: "viewport", text: "Web není pro mobil." }],
+    improvements: [],
+    offer: { package_ids: [], price_min_czk: null, price_max_czk: null, note: "" },
+    message: { subject: "Web", body: "Dobrý den" },
+    call_script: ["a", "b", "c"],
+    verdict: score >= 70 ? "strong" : "maybe",
+    injection_detected: false,
+    dropped_findings: 0,
+  });
+  const meta = { model: "m", route: "r", promptVersion: "prospect@1.0.0+abcd1234" };
+
+  it("skóre 72 udělá z podniku lead a zapíše hlavní zjištění", async () => {
+    const { db, calls } = recordingDb({ business_audits: [{ business_id: 7 }] });
+    await saveProspectAnalysis(db, 501, result(72), meta);
+    const updates = calls.filter((call) => call.method === "update");
+    expect(updates[0]?.table).toBe("business_audits");
+    expect(updates[0]?.args[0]).toMatchObject({ opportunity_score: 72, model: "m" });
+    expect(
+      updates.find(
+        (call) => call.table === "businesses" && "top_finding" in (call.args[0] as object),
+      )?.args[0],
+    ).toEqual({
+      opportunity_score: 72,
+      top_finding: "Web není pro mobil.",
+    });
+    expect(updates.some((call) => (call.args[0] as { status?: string }).status === "lead")).toBe(
+      true,
+    );
+  });
+
+  it("skóre 50 stav nemění", async () => {
+    const { db, calls } = recordingDb({ business_audits: [{ business_id: 7 }] });
+    await saveProspectAnalysis(db, 501, result(50), meta);
+    expect(calls.some((call) => (call.args[0] as { status?: string } | undefined)?.status)).toBe(
+      false,
+    );
+  });
+});
+
+describe("listAuditsForAi", () => {
+  it("vezme poslední audit podniku a z každé domény jen první", async () => {
+    const row = (id: number, businessId: number, website: string | null) => ({
+      id,
+      business_id: businessId,
+      kind: website ? "website" : "no_website",
+      checks: [],
+      pagespeed: null,
+      excerpt: null,
+      business: {
+        id: businessId,
+        name: `Podnik ${businessId}`,
+        category: "shop",
+        municipality: "Cheb",
+        website,
+      },
+    });
+    const { db } = recordingDb({
+      business_audits: [
+        row(10, 1, "https://www.kram.example/"),
+        row(9, 1, "https://www.kram.example/"),
+        row(8, 2, "https://kram.example/pobocka"),
+        row(7, 3, null),
+        row(6, 4, "https://jiny.example/"),
+      ],
+    });
+    const items = await listAuditsForAi(db, 10);
+    expect(items.map((item) => item.auditId)).toEqual([10, 7, 6]);
+    expect((await listAuditsForAi(db, 2)).length).toBe(2);
   });
 });

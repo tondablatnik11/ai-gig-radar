@@ -3,7 +3,7 @@ import type { Json } from "./database.types";
 
 export type NotificationChannel = "telegram" | "email";
 export type NotificationKind =
-  "job_alert" | "daily_summary" | "budget_stop" | "weekly_report" | "run_failure";
+  "job_alert" | "daily_summary" | "budget_stop" | "weekly_report" | "run_failure" | "prospect";
 
 /** Kandidát na upozornění – vše, co potřebuje text zprávy. */
 export interface AlertCandidateRow {

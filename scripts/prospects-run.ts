@@ -16,8 +16,16 @@ import { parseArgs } from "node:util";
 import {
   RUN_TRIGGERS,
   createServiceClient,
+  claimNotification,
   finishRun,
+  getLatestProfile,
+  insertLlmCalls,
+  listAuditsForAi,
   listBusinessesForAudit,
+  loadTodayLlmUsage,
+  releaseNotification,
+  saveProspectAnalysis,
+  LEAD_SCORE,
   listProspectRegions,
   readRegionCursor,
   saveAudit,
@@ -31,7 +39,25 @@ import {
   type RunTrigger,
 } from "@gig-radar/core/db";
 import { ServerEnvSchema, parseEnv, type ServerEnv } from "@gig-radar/core/env";
+import { DEFAULT_PROFILE } from "@gig-radar/core/profile";
+import {
+  buildProspectPrompt,
+  finalizeProspect,
+  PROSPECT_AGENT,
+  ProspectOutputSchema,
+} from "@gig-radar/core/agents";
+import {
+  AllRoutesFailedError,
+  LlmBudgetExceededError,
+  createLlmRuntime,
+  getAgentConfig,
+} from "@gig-radar/core/llm";
 import { createLogger, type Logger } from "@gig-radar/core/logger";
+import {
+  formatProspectSummary,
+  sendTelegramMessage,
+  type ProspectSummaryItem,
+} from "@gig-radar/core/notify";
 import {
   PoliteHttpClient,
   assertPublicUrl,
@@ -60,6 +86,10 @@ const AUDIT_BUDGET_MS = 8 * 60_000;
 /** Kolik různých webů se prověřuje souběžně (na jednu doménu vždy jen jeden požadavek). */
 const AUDIT_CONCURRENCY = 4;
 const MAX_PAGE_BYTES = 2_000_000;
+/** Časový rozpočet kroku AI. */
+const AI_BUDGET_MS = 7 * 60_000;
+/** Od jakého skóre jde podnik do Telegram souhrnu. */
+const NOTIFY_SCORE = 90;
 
 async function loadChains(): Promise<Set<string>> {
   const raw = JSON.parse(await readFile(resolve(REPO_ROOT, "config", "chains.json"), "utf8")) as {
@@ -250,6 +280,163 @@ async function stepAudit(
   parentLog.info(summary, "Audit hotový");
 }
 
+async function stepAi(
+  db: DbClient,
+  env: ServerEnv,
+  options: { limit: number; trigger: RunTrigger },
+  parentLog: Logger,
+): Promise<void> {
+  const audits = await listAuditsForAi(db, options.limit);
+  if (audits.length === 0) {
+    parentLog.info({}, "AI: žádný audit nečeká");
+    return;
+  }
+  const profile = await getLatestProfile(db);
+  if (!profile) throw new Error("V DB není profil – spusťte pnpm db:seed");
+
+  // Dokud uživatel balíčky neuloží (starší verze profilu), nabízí se výchozí balíčky
+  const outreach =
+    profile.data.outreach.packages.length > 0
+      ? profile.data.outreach
+      : { ...profile.data.outreach, packages: DEFAULT_PROFILE.outreach.packages };
+  const profileData = { ...profile.data, outreach };
+
+  const runtime = createLlmRuntime({
+    env: process.env,
+    logger: parentLog,
+    maxRequestsPerDay: env.DAILY_LLM_REQUEST_BUDGET,
+    maxCostUsdPerDay: env.DAILY_LLM_BUDGET_USD,
+    today: await loadTodayLlmUsage(db),
+  });
+  const agent = getAgentConfig(runtime.agents, PROSPECT_AGENT);
+  if (!agent.chain.some((id) => runtime.registry.get(id).available)) {
+    throw new Error(`Žádná route agenta ${PROSPECT_AGENT} nemá klíč (${agent.chain.join(", ")})`);
+  }
+
+  const runId = await startRun(db, {
+    type: "prospect",
+    trigger: options.trigger,
+    meta: { step: "ai" },
+  });
+  const deadline = Date.now() + AI_BUDGET_MS;
+  const errors: RunErrorEntry[] = [];
+  const strong: ProspectSummaryItem[] = [];
+  const counts = { analyzed: 0, leads: 0, failed: 0, dropped_findings: 0, injection: 0 };
+  let tokensIn = 0;
+  let tokensOut = 0;
+  let costUsd = 0;
+  let stopped: string | null = null;
+
+  for (const audit of audits) {
+    if (Date.now() > deadline) {
+      stopped = "time_budget";
+      break;
+    }
+    const prompt = buildProspectPrompt(audit, profileData);
+    try {
+      const llm = await runtime.router.run({
+        agent: PROSPECT_AGENT,
+        schema: ProspectOutputSchema,
+        system: prompt.system,
+        prompt: prompt.prompt,
+        chain: agent.chain,
+        temperature: agent.temperature,
+        maxOutputTokens: agent.maxOutputTokens,
+        timeoutMs: agent.timeoutMs,
+        deadline,
+        context: { runId, jobId: null },
+      });
+      await insertLlmCalls(db, llm.calls, { runId, agentRunId: null });
+      tokensIn += llm.tokensIn;
+      tokensOut += llm.tokensOut;
+      costUsd += llm.costUsd;
+      const result = finalizeProspect(llm.output, {
+        checks: audit.checks,
+        packages: outreach.packages,
+        signature: outreach.signature,
+        excerpt: audit.excerpt,
+      });
+      await saveProspectAnalysis(db, audit.auditId, result, {
+        model: llm.model,
+        route: llm.route,
+        promptVersion: prompt.promptVersion,
+      });
+      counts.analyzed += 1;
+      counts.dropped_findings += result.dropped_findings;
+      if (result.injection_detected) counts.injection += 1;
+      if (result.opportunity_score >= LEAD_SCORE) counts.leads += 1;
+      if (result.opportunity_score >= NOTIFY_SCORE) {
+        strong.push({
+          id: audit.business.id,
+          name: audit.business.name,
+          municipality: audit.business.municipality,
+          score: result.opportunity_score,
+          topFinding: result.findings[0]?.text ?? null,
+        });
+      }
+    } catch (error) {
+      if (error instanceof LlmBudgetExceededError) {
+        await insertLlmCalls(db, error.calls, { runId, agentRunId: null });
+        stopped = "llm_budget";
+        break;
+      }
+      if (error instanceof AllRoutesFailedError) {
+        await insertLlmCalls(db, error.calls, { runId, agentRunId: null });
+      }
+      counts.failed += 1;
+      const message = error instanceof Error ? error.message : String(error);
+      errors.push({
+        scope: "ai",
+        message: `podnik ${audit.business.id}: ${message.slice(0, 160)}`,
+      });
+      parentLog.warn({ business_id: audit.business.id, err: message }, "AI vyhodnocení selhalo");
+    }
+  }
+
+  let notified = 0;
+  if (strong.length > 0 && env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID) {
+    const fresh: ProspectSummaryItem[] = [];
+    const claims: number[] = [];
+    for (const item of strong) {
+      const claimId = await claimNotification(db, {
+        channel: "telegram",
+        kind: "prospect",
+        dedupeKey: `business:${item.id}`,
+        payload: { score: item.score },
+      });
+      if (claimId !== null) {
+        fresh.push(item);
+        claims.push(claimId);
+      }
+    }
+    if (fresh.length > 0) {
+      const telegram = { token: env.TELEGRAM_BOT_TOKEN, chatId: env.TELEGRAM_CHAT_ID };
+      const sent = await sendTelegramMessage(
+        telegram,
+        formatProspectSummary(fresh, env.APP_BASE_URL),
+      );
+      if (sent.ok) notified = fresh.length;
+      else {
+        for (const claimId of claims) await releaseNotification(db, claimId);
+        parentLog.warn({ status: sent.status, error: sent.error }, "Souhrn klientů se neodeslal");
+      }
+    }
+  }
+
+  const summary = { found: audits.length, ...counts, notified, stopped };
+  await finishRun(db, runId, {
+    status: counts.failed === 0 ? "ok" : counts.analyzed > 0 ? "partial" : "failed",
+    itemsFound: audits.length,
+    itemsAnalyzed: counts.analyzed,
+    errors,
+    tokensIn,
+    tokensOut,
+    costUsd,
+    meta: { step: "ai", ...summary },
+  });
+  parentLog.info(summary, "AI vyhodnocení hotové");
+}
+
 async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
@@ -290,6 +477,15 @@ async function main(): Promise<void> {
     } catch (error) {
       failed = true;
       log.error({ err: error instanceof Error ? error.message : String(error) }, "Audit selhal");
+    }
+  }
+
+  if (step === "ai" || step === "all") {
+    try {
+      await stepAi(db, env, { limit, trigger }, log);
+    } catch (error) {
+      failed = true;
+      log.error({ err: error instanceof Error ? error.message : String(error) }, "AI krok selhal");
     }
   }
 

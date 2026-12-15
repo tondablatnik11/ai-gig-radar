@@ -1,3 +1,4 @@
+import { ProspectOutputSchema, type ProspectOutput } from "@gig-radar/core/agents/prospect-schema";
 import { getProspect } from "@gig-radar/core/db";
 import { formatDateTime } from "@gig-radar/core/format";
 import {
@@ -20,6 +21,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { CopyButton } from "@/components/job-controls";
 import { Panel } from "@/components/panel";
 import { ProspectNotes, ProspectStatusSelect, RequeueButton } from "@/components/prospect-controls";
 import { CATEGORY_LABELS, CHECK_LABELS, CHECK_STATUS_LABELS } from "@/components/prospect-labels";
@@ -67,6 +69,115 @@ function readPageSpeed(json: unknown): PageSpeedResult | null {
     typeof value.accessibility === "number"
     ? (value as PageSpeedResult)
     : null;
+}
+
+const PRIORITY_LABELS = { high: "vysoká", medium: "střední", low: "nízká" } as const;
+
+/** Výstup AI uložený u auditu (starší nebo poškozený záznam = null). */
+function readAiOutput(json: unknown): ProspectOutput | null {
+  const parsed = ProspectOutputSchema.safeParse(json);
+  return parsed.success ? parsed.data : null;
+}
+
+function formatCzk(value: number): string {
+  return `${value.toLocaleString("cs-CZ")} Kč`;
+}
+
+function AiPanels({ ai, businessEmail }: { ai: ProspectOutput; businessEmail: string | null }) {
+  const messageText = `${ai.message.subject}\n\n${ai.message.body}`;
+  const email =
+    businessEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(businessEmail) ? businessEmail : null;
+  const mailto = email
+    ? `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(ai.message.subject)}&body=${encodeURIComponent(ai.message.body)}`
+    : null;
+  const price =
+    ai.offer.price_min_czk !== null && ai.offer.price_max_czk !== null
+      ? ai.offer.price_min_czk === ai.offer.price_max_czk
+        ? formatCzk(ai.offer.price_min_czk)
+        : `${formatCzk(ai.offer.price_min_czk)} – ${formatCzk(ai.offer.price_max_czk)}`
+      : null;
+  return (
+    <>
+      <Panel
+        title="Zpráva k oslovení"
+        description="Zprávu odesíláte sami – aplikace nic neposílá."
+        action={<CopyButton text={messageText} />}
+      >
+        <div className="flex flex-col gap-3">
+          <p className="text-sm font-semibold">{ai.message.subject}</p>
+          <p className="max-w-[65ch] text-[15px] leading-relaxed whitespace-pre-wrap">
+            {ai.message.body}
+          </p>
+          {mailto ? (
+            <a
+              href={mailto}
+              className="text-signal w-fit text-sm underline-offset-4 hover:underline"
+            >
+              Otevřít v e-mailu
+            </a>
+          ) : null}
+        </div>
+      </Panel>
+
+      {ai.findings.length > 0 ? (
+        <Panel title="Co AI zjistila" description="Každé zjištění vychází z kontroly auditu.">
+          <ul className="flex flex-col gap-2">
+            {ai.findings.map((finding) => (
+              <li key={finding.check_id} className="text-sm">
+                {finding.text}
+                <span className="text-muted-foreground text-xs">
+                  {" "}
+                  (
+                  {finding.check_id in CHECK_LABELS
+                    ? CHECK_LABELS[finding.check_id as keyof typeof CHECK_LABELS]
+                    : finding.check_id}
+                  )
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      {ai.improvements.length > 0 ? (
+        <Panel title="Co zlepšit a jak">
+          <ul className="divide-border -my-2 divide-y">
+            {ai.improvements.map((item, index) => (
+              <li key={index} className="flex flex-col gap-1 py-2.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <span className="text-sm font-medium">{item.what}</span>
+                  <span className="text-muted-foreground text-xs">
+                    priorita {PRIORITY_LABELS[item.priority]}, asi {item.hours} h
+                  </span>
+                </div>
+                <p className="text-muted-foreground text-sm">{item.how}</p>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+
+      <Panel title="Nabídka">
+        <dl className="divide-border -my-2 divide-y">
+          <Fact label="Balíčky">
+            {ai.offer.package_ids.length > 0 ? ai.offer.package_ids.join(", ") : "bez balíčku"}
+          </Fact>
+          <Fact label="Cena">{price ?? "neuvedena"}</Fact>
+        </dl>
+        {ai.offer.note ? (
+          <p className="text-muted-foreground mt-3 text-sm">{ai.offer.note}</p>
+        ) : null}
+      </Panel>
+
+      <Panel title="Scénář telefonátu">
+        <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
+          {ai.call_script.map((line, index) => (
+            <li key={index}>{line}</li>
+          ))}
+        </ol>
+      </Panel>
+    </>
+  );
 }
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
@@ -124,6 +235,7 @@ async function ProspectDetail({ params }: { params: Params }) {
   const problems = checks.filter((check) => check.status === "fail" || check.status === "warn");
   const fine = checks.filter((check) => check.status === "pass" || check.status === "na");
   const pagespeed = readPageSpeed(audit?.pagespeed);
+  const ai = readAiOutput(audit?.ai_output);
 
   return (
     <div className="flex flex-col gap-6">
@@ -177,6 +289,7 @@ async function ProspectDetail({ params }: { params: Params }) {
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-6">
+          {ai ? <AiPanels ai={ai} businessEmail={business.email} /> : null}
           <Panel
             title="Audit webu"
             description={

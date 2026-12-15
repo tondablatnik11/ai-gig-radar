@@ -344,3 +344,126 @@ export async function requeueProspect(
     .eq("id", id);
   assertNoError(error, `Nový audit podniku ${id}`);
 }
+
+// ---------------------------------------------------------------------------
+// AI analýza auditů
+// ---------------------------------------------------------------------------
+
+/** Od jakého skóre příležitosti se podnik označí jako vhodný k oslovení. */
+export const LEAD_SCORE = 70;
+
+export interface AuditForAi {
+  auditId: number;
+  business: { id: number; name: string; category: string; municipality: string | null };
+  kind: "website" | "no_website";
+  checks: AuditCheck[];
+  pagespeed: PageSpeedResult | null;
+  excerpt: string | null;
+}
+
+/**
+ * Audity čekající na AI: poslední audit každého podniku ve stavu „audited“ bez výstupu AI,
+ * z každé domény jen první (pobočky se stejným webem přijdou na řadu v dalších bězích).
+ */
+export async function listAuditsForAi(db: DbClient, limit: number): Promise<AuditForAi[]> {
+  const { data, error } = await db
+    .from("business_audits")
+    .select(
+      "id, business_id, kind, checks, pagespeed, excerpt, business:businesses!inner(id, name, category, municipality, website, status, is_chain)",
+    )
+    .is("ai_output", null)
+    .eq("business.status", "audited")
+    .eq("business.is_chain", false)
+    .order("created_at", { ascending: false })
+    .limit(limit * 4);
+  assertNoError(error, "Načtení auditů pro AI");
+
+  const seenBusinesses = new Set<number>();
+  const seenDomains = new Set<string>();
+  const items: AuditForAi[] = [];
+  for (const row of data ?? []) {
+    if (items.length >= limit) break;
+    const business = row.business as unknown as {
+      id: number;
+      name: string;
+      category: string;
+      municipality: string | null;
+      website: string | null;
+    };
+    if (seenBusinesses.has(business.id)) continue;
+    seenBusinesses.add(business.id);
+    let domain: string | null = null;
+    try {
+      domain = business.website
+        ? new URL(business.website).hostname.replace(/^www\./, "").toLowerCase()
+        : null;
+    } catch {
+      domain = null;
+    }
+    if (domain) {
+      if (seenDomains.has(domain)) continue;
+      seenDomains.add(domain);
+    }
+    items.push({
+      auditId: row.id,
+      business: {
+        id: business.id,
+        name: business.name,
+        category: business.category,
+        municipality: business.municipality,
+      },
+      kind: row.kind === "no_website" ? "no_website" : "website",
+      checks: (Array.isArray(row.checks) ? row.checks : []) as unknown as AuditCheck[],
+      pagespeed: (row.pagespeed ?? null) as unknown as PageSpeedResult | null,
+      excerpt: row.excerpt,
+    });
+  }
+  return items;
+}
+
+/** Výsledek agenta, jak ho ukládá DB vrstva (podmnožina FinalProspect). */
+export interface ProspectAnalysisInput {
+  opportunity_score: number;
+  findings: Array<{ check_id: string; text: string }>;
+}
+
+/** Uloží výstup AI k auditu, skóre a hlavní zjištění k podniku; skóre ≥ 70 → lead. */
+export async function saveProspectAnalysis(
+  db: DbClient,
+  auditId: number,
+  result: ProspectAnalysisInput,
+  meta: { model: string; route: string; promptVersion: string },
+  now: Date = new Date(),
+): Promise<void> {
+  const score = result.opportunity_score;
+  const { data, error } = await db
+    .from("business_audits")
+    .update({
+      ai_output: result as unknown as Json,
+      opportunity_score: score,
+      model: meta.model,
+      route: meta.route,
+      prompt_version: meta.promptVersion,
+      analyzed_at: now.toISOString(),
+    })
+    .eq("id", auditId)
+    .select("business_id")
+    .single();
+  assertNoError(error, `Uložení AI analýzy auditu ${auditId}`);
+  if (!data) throw new Error(`Audit ${auditId} neexistuje`);
+
+  const { error: businessError } = await db
+    .from("businesses")
+    .update({ opportunity_score: score, top_finding: result.findings[0]?.text ?? null })
+    .eq("id", data.business_id);
+  assertNoError(businessError, `Skóre podniku ${data.business_id}`);
+
+  if (score >= LEAD_SCORE) {
+    const { error: statusError } = await db
+      .from("businesses")
+      .update({ status: "lead" })
+      .eq("id", data.business_id)
+      .eq("status", "audited");
+    assertNoError(statusError, `Stav podniku ${data.business_id}`);
+  }
+}

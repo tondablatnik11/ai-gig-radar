@@ -16,6 +16,7 @@
     "./format": "./src/format.ts",
     "./llm": "./src/llm/index.ts",
     "./agents": "./src/agents/index.ts",
+    "./agents/prospect-schema": "./src/agents/prospect/schema.ts",
     "./pipeline": "./src/pipeline/index.ts",
     "./scoring": "./src/scoring/index.ts",
     "./eval": "./src/eval/index.ts",

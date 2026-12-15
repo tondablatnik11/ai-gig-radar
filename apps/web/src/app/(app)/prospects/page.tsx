@@ -1,4 +1,5 @@
 import {
+  getLatestProfile,
   getRegionStats,
   listProspectRegions,
   listProspects,
@@ -41,6 +42,23 @@ const SCORE_TEXT = {
   mid: "text-score-mid",
   low: "text-score-low",
 } as const;
+
+/** Upozornění, když podpis pod zprávami ještě není vyplněný. */
+async function SignatureBanner() {
+  const { db } = await requireOwner();
+  const profile = await getLatestProfile(db);
+  const signature = profile?.data.outreach.signature;
+  const empty = !signature || Object.values(signature).every((value) => value.trim() === "");
+  if (!empty) return null;
+  return (
+    <p className="border-border bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border px-5 py-3 text-sm">
+      Doplňte podpis – bez něj končí připravené zprávy bez jména a kontaktu.
+      <Link href="/prospects/settings" className={buttonVariants({ variant: "outline" })}>
+        Doplnit podpis
+      </Link>
+    </p>
+  );
+}
 
 /** Pás krajů: zapnuté napřed, u každého postup sběru a výsledky. */
 async function RegionBand() {
@@ -338,6 +356,9 @@ export default function ProspectsPage(props: PageProps<"/prospects">) {
           </Link>
         }
       />
+      <Suspense fallback={null}>
+        <SignatureBanner />
+      </Suspense>
       <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}>
         <RegionBand />
       </Suspense>
